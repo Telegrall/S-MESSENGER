@@ -1,1 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureChat P2P</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Экран входа -->
+        <div id="loginScreen" class="login-screen">
+            <div class="login-box">
+                <div class="logo">SC</div>
+                <h1>SecureChat</h1>
+                <p class="subtitle">Децентрализованный мессенджер</p>
+                <input type="text" id="usernameInput" placeholder="Твоё имя" maxlength="20">
+                <button id="joinBtn" class="primary-btn">Войти в чат</button>
+                <div class="features">
+                    <div class="feature">🔒 Шифрование</div>
+                    <div class="feature">⚡ P2P скорость</div>
+                    <div class="feature">📞 Звонки</div>
+                </div>
+            </div>
+        </div>
 
+        <!-- Основной интерфейс -->
+        <div id="mainApp" class="main-app" style="display: none;">
+            <!-- Список пользователей -->
+            <aside class="users-panel">
+                <div class="panel-header">
+                    <div class="user-info">
+                        <div class="avatar" id="myAvatar">Я</div>
+                        <span id="myName">Я</span>
+                    </div>
+                    <div class="status-indicator online"></div>
+                </div>
+                <div class="panel-title">Онлайн пользователи</div>
+                <div id="usersList" class="users-list"></div>
+            </aside>
+
+            <!-- Область чата -->
+            <main class="chat-panel">
+                <div id="noChat" class="no-chat">
+                    <div class="no-chat-icon">💬</div>
+                    <p>Выбери пользователя чтобы начать общение</p>
+                </div>
+
+                <div id="chatArea" class="chat-area" style="display: none;">
+                    <!-- Заголовок чата -->
+                    <div class="chat-header">
+                        <div class="chat-user-info">
+                            <div class="avatar" id="chatAvatar">U</div>
+                            <div>
+                                <div id="chatUserName" class="chat-user-name">Пользователь</div>
+                                <div class="chat-status">в сети</div>
+                            </div>
+                        </div>
+                        <div class="chat-actions">
+                            <button id="audioCallBtn" class="call-btn" title="Аудио звонок">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                </svg>
+                            </button>
+                            <button id="videoCallBtn" class="call-btn" title="Видео звонок">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="23 7 16 12 23 17 23 7"/>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Сообщения -->
+                    <div id="messagesContainer" class="messages-container"></div>
+
+                    <!-- Поле ввода -->
+                    <div class="input-area">
+                        <input type="text" id="messageInput" placeholder="Напиши сообщение..." autocomplete="off">
+                        <button id="sendBtn" class="send-btn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"/>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Модальное окно звонка -->
+        <div id="callModal" class="call-modal" style="display: none;">
+            <div class="call-content">
+                <div class="call-avatar-large" id="callAvatarLarge">U</div>
+                <div id="callUserName" class="call-name">Пользователь</div>
+                <div id="callStatus" class="call-status-text">Вызов...</div>
+                
+                <!-- Видео элементы -->
+                <div id="videoContainer" class="video-container" style="display: none;">
+                    <video id="remoteVideo" autoplay playsinline></video>
+                    <video id="localVideo" autoplay playsinline muted></video>
+                </div>
+
+                <!-- Аудио элемент -->
+                <audio id="remoteAudio" autoplay></audio>
+
+                <div class="call-controls">
+                    <button id="muteBtn" class="control-btn">🎤</button>
+                    <button id="endCallBtn" class="control-btn end-call">📞</button>
+                    <button id="speakerBtn" class="control-btn">🔊</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
