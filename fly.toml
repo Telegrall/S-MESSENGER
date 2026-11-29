@@ -1,5 +1,5 @@
-app = 'my-messenger'
-primary_region = 'ams'
+app = 's-messenger'
+primary_region = 'iad'
 
 [build]
 
