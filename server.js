@@ -7,78 +7,77 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
-// Раздаём статические файлы (фронтенд)
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Хранилище подключений
-const clients = new Map();
+const clients = new Map(); // имя -> ws
+const pending = new Map(); // имя -> [сообщения] (удаляются при доставке)
+
+function send(ws, data) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
+}
+
+function onlineList() { return Array.from(clients.keys()); }
 
 wss.on('connection', (ws) => {
-  const clientId = Math.random().toString(36).substring(7);
-  clients.set(clientId, ws);
-  
-  console.log(`Клиент подключился: ${clientId}`);
-  
-  // Отправляем клиенту его ID
-  ws.send(JSON.stringify({ type: 'id', clientId }));
-  
-  // Отправляем список всех онлайн пользователей
-  const onlineUsers = Array.from(clients.keys());
-  ws.send(JSON.stringify({ type: 'users', users: onlineUsers }));
-  
-  // Уведомляем других о новом пользователе
-  wss.clients.forEach((client) => {
-    if (client !== ws && client.readyState === WebSocket.OPEN) {
-      client.send(JSON.stringify({ type: 'user-joined', userId: clientId }));
-    }
-  });
+  let myName = null;
 
-  ws.on('message', (message) => {
-    try {
-      const data = JSON.parse(message);
-      
-      // Пересылаем WebRTC сигналы между пользователями
-      if (data.type === 'offer' || data.type === 'answer' || data.type === 'ice-candidate') {
-        const targetClient = clients.get(data.targetId);
-        if (targetClient && targetClient.readyState === WebSocket.OPEN) {
-          targetClient.send(JSON.stringify({
-            ...data,
-            senderId: clientId
-          }));
-        }
+  ws.on('message', (raw) => {
+    let data;
+    try { data = JSON.parse(raw); } catch { return; }
+
+    if (data.type === 'register') {
+      myName = String(data.name || '').trim().slice(0, 24);
+      if (!myName) return;
+      const old = clients.get(myName);
+      if (old && old !== ws) { try { old.close(); } catch (e) {} }
+      clients.set(myName, ws);
+      send(ws, { type: 'registered', name: myName, users: onlineList() });
+
+      // Пользователь открыл мессенджер -> отдаём отложенные и УДАЛЯЕМ с сервера
+      const queue = pending.get(myName);
+      if (queue && queue.length) {
+        queue.forEach(m => send(ws, m));
+        pending.delete(myName);
       }
-      
-      // Пересылаем текстовые сообщения
-      if (data.type === 'message') {
-        const targetClient = clients.get(data.targetId);
-        if (targetClient && targetClient.readyState === WebSocket.OPEN) {
-          targetClient.send(JSON.stringify({
-            type: 'message',
-            text: data.text,
-            senderId: clientId,
-            timestamp: Date.now()
-          }));
-        }
+
+      wss.clients.forEach(c => {
+        if (c !== ws) send(c, { type: 'presence', name: myName, online: true });
+      });
+      if (data.key) {
+        wss.clients.forEach(c => {
+          if (c !== ws) send(c, { type: 'pubkey', from: myName, key: data.key });
+        });
       }
-    } catch (error) {
-      console.error('Ошибка обработки сообщения:', error);
+      return;
     }
+
+    if (!myName) return;
+
+    const relayTypes = ['message','ack','offer','answer','ice','call-end','decline','pubkey','pubkey-req'];
+    if (relayTypes.includes(data.type)) {
+      const target = clients.get(data.to);
+      const packet = Object.assign({}, data, { from: myName });
+      if (target) {
+        send(target, packet);
+        if (data.type === 'message') send(ws, { type: 'delivered', id: data.id, to: data.to });
+      } else if (data.type === 'message') {
+        if (!pending.has(data.to)) pending.set(data.to, []);
+        pending.get(data.to).push(packet);
+        send(ws, { type: 'queued', id: data.id, to: data.to });
+      }
+      return;
+    }
+
+    if (data.type === 'ping') send(ws, { type: 'pong' });
   });
 
   ws.on('close', () => {
-    clients.delete(clientId);
-    console.log(`Клиент отключился: ${clientId}`);
-    
-    // Уведомляем других об отключении
-    wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(JSON.stringify({ type: 'user-left', userId: clientId }));
-      }
-    });
+    if (myName && clients.get(myName) === ws) {
+      clients.delete(myName);
+      wss.clients.forEach(c => send(c, { type: 'presence', name: myName, online: false }));
+    }
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Сервер запущен на порту ${PORT}`);
-});
+server.listen(PORT, () => console.log('Server running on port ' + PORT));
