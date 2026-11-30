@@ -3,543 +3,603 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Drugeling</title>
+<title>s-messenger</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0b0e14;--panel:#121826;--panel2:#0f141f;--text:#e8ecf5;--muted:#8b93a7;--accent:#7c5cff;--accent2:#5b8cff;--bin:#1b2436;--bout:#4f5ae8;--danger:#ff5c5c;--ok:#3ddc84;--brd:rgba(255,255,255,.07)}
-body.light{--bg:#eef1f7;--panel:#fff;--panel2:#f7f8fc;--text:#171a22;--muted:#6b7280;--bin:#e4e8f2;--bout:#5b6cf0;--brd:rgba(0,0,0,.08)}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}
-button{font-family:inherit;cursor:pointer}
-input,textarea{font-family:inherit}
-.hidden{display:none!important}
-/* LOGIN */
-#loginScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
-.loginBox{width:100%;max-width:380px;text-align:center}
-.loginBox h1{font-size:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
-.loginBox p{color:var(--muted);margin-bottom:24px;font-size:14px}
-.avPick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
-.avPick button{width:44px;height:44px;border-radius:12px;border:2px solid transparent;background:var(--panel);font-size:22px}
-.avPick button.sel{border-color:var(--accent)}
-.inp{width:100%;padding:14px 18px;background:var(--panel);border:1px solid var(--brd);border-radius:14px;color:var(--text);font-size:15px;outline:none;margin-bottom:12px}
-.inp:focus{border-color:var(--accent)}
-.btnMain{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:15px;font-weight:600}
-/* APP */
-.app{display:flex;height:100dvh}
-.sidebar{width:340px;background:var(--panel);border-right:1px solid var(--brd);display:flex;flex-direction:column}
-.myRow{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--brd)}
-.avatar{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
-.myRow .nm{flex:1;font-weight:600;font-size:15px}
-.iconBtn{width:40px;height:40px;border:none;border-radius:12px;background:transparent;color:var(--muted);font-size:19px;display:flex;align-items:center;justify-content:center}
-.iconBtn:hover{background:var(--panel2);color:var(--text)}
-.listTitle{padding:12px 16px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
-#chatsList{flex:1;overflow-y:auto;padding:6px 8px}
-.chatItem{display:flex;gap:12px;padding:10px;border-radius:14px;cursor:pointer;align-items:center}
-.chatItem:hover{background:var(--panel2)}
-.chatItem.active{background:var(--panel2);outline:1px solid var(--brd)}
-.ciInfo{flex:1;min-width:0}
-.ciTop{display:flex;justify-content:space-between;font-size:14px}
-.ciName{font-weight:600;display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
-.ciTime{color:var(--muted);font-size:12px}
-.ciLast{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.badge{background:var(--accent);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}
-/* MAIN */
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-#emptyState{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted)}
-#emptyState .big{font-size:52px;opacity:.5}
-#chatView{flex:1;display:flex;flex-direction:column;min-height:0}
-.chatHead{padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:12px}
-.back{display:none}
-.chInfo{flex:1;min-width:0}
-.chName{font-weight:600;font-size:15px}
-.chStatus{font-size:12px;color:var(--muted)}
-.chStatus.on{color:var(--ok)}
-#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:72%;padding:9px 14px;border-radius:16px;font-size:14px;line-height:1.4;animation:fin .25s ease;word-break:break-word}
-@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.msg.in{background:var(--bin);align-self:flex-start;border-bottom-left-radius:5px}
-.msg.out{background:var(--bout);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
-.mMeta{font-size:10px;opacity:.65;text-align:right;margin-top:3px}
-.msg.err{outline:1px dashed var(--danger)}
-.inputRow{padding:10px 14px;background:var(--panel);border-top:1px solid var(--brd);display:flex;gap:10px;align-items:center}
-#msgInput{flex:1;padding:12px 18px;background:var(--panel2);border:1px solid var(--brd);border-radius:22px;color:var(--text);font-size:15px;outline:none}
-#sendBtn{width:46px;height:46px;border:none;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:18px}
-/* CALL */
-#callOverlay{position:fixed;inset:0;background:rgba(5,8,14,.97);z-index:200;display:flex;align-items:center;justify-content:center}
-.callBox{text-align:center;padding:24px;width:100%}
-.callAv{width:110px;height:110px;border-radius:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 18px;animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.callNm{font-size:24px;font-weight:700;color:#fff}
-.callSt{color:#9aa3b5;margin:6px 0 26px;font-size:15px}
-#videoWrap{position:relative;width:min(92vw,760px);height:48vh;margin:0 auto 20px;border-radius:20px;overflow:hidden;background:#000}
-#remoteVideo{width:100%;height:100%;object-fit:cover}
-#localVideo{position:absolute;right:12px;bottom:12px;width:110px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.25)}
-.callCtrls{display:flex;gap:18px;justify-content:center}
-.cBtn{width:60px;height:60px;border-radius:50%;border:none;font-size:22px;background:rgba(255,255,255,.12);color:#fff}
-.cBtn.end{background:var(--danger)}
-.cBtn.acc{background:var(--ok)}
-.cBtn.off{opacity:.45}
-/* SETTINGS */
-#setModal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
-.sheet{background:var(--panel);border-radius:22px;width:100%;max-width:460px;max-height:92dvh;overflow-y:auto;padding:20px}
-.sheet h2{font-size:19px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
-.setSec{padding:12px 0;border-bottom:1px solid var(--brd)}
-.setSec:last-child{border:none}
-.setRow{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.setT{font-size:15px;font-weight:600}
-.setD{font-size:12px;color:var(--muted);margin-top:2px}
-.sw{width:46px;height:26px;border-radius:13px;background:var(--panel2);border:1px solid var(--brd);position:relative;flex-shrink:0}
-.sw::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:.2s}
-.sw.on{background:var(--accent)}
-.sw.on::after{left:22px;background:#fff}
-.miniInp{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--brd);border-radius:10px;color:var(--text);font-size:13px;outline:none;margin-top:8px}
-.btnSmall{padding:9px 14px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:13px;margin-top:8px}
-.btnDanger{background:var(--danger)}
-.sessItem{font-size:13px;color:var(--muted);padding:4px 0}
-/* MOBILE */
-@media(max-width:760px){
-.sidebar{position:fixed;inset:0;width:100%;z-index:20;transition:transform .25s}
-.app.chatOpen .sidebar{transform:translateX(-100%)}
-.back{display:flex}
-.msg{max-width:86%}
-.sheet{max-width:100%;height:100dvh;border-radius:0}
-#videoWrap{height:40vh}
+/* =========================================================================
+S-MESSENGER — минималистичный мессенджер
+========================================================================= */
+:root{
+--bg:#ffffff;
+--bg-2:#f4f4f5;
+--bg-3:#eceef0;
+--panel:#ffffff;
+--border:#e4e6e8;
+--text:#0f1114;
+--text-dim:#7c8288;
+--text-faint:#a7acb1;
+--accent:#2ea6ff;
+--accent-2:#0a84ff;
+--accent-soft:#e8f4ff;
+--bubble-out:#e6f4ff;
+--bubble-out-text:#0c2130;
+--bubble-in:#f4f4f5;
+--bubble-in-text:#101214;
+--online:#3ddc71;
+--danger:#ff4b4b;
+--radius-lg:20px;
+--radius-md:14px;
+--radius-sm:9px;
+--shadow:0 2px 18px rgba(20,20,30,.08);
+--safe-top: env(safe-area-inset-top, 0px);
+--safe-bottom: env(safe-area-inset-bottom, 0px);
+color-scheme: light;
+}
+[data-theme="dark"]{
+--bg:#0e1014;
+--bg-2:#15181d;
+--bg-3:#1b1f25;
+--panel:#131519;
+--border:#22262c;
+--text:#eef1f4;
+--text-dim:#8b9299;
+--text-faint:#5b6167;
+--accent:#2ea6ff;
+--accent-2:#0a84ff;
+--accent-soft:#122636;
+--bubble-out:#164866;
+--bubble-out-text:#e7f4ff;
+--bubble-in:#1c2026;
+--bubble-in-text:#eef1f4;
+--online:#3ddc71;
+--danger:#ff6161;
+--shadow:0 2px 22px rgba(0,0,0,.4);
+color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+background:var(--bg-2);
+color:var(--text);
+overscroll-behavior:none;
+-webkit-tap-highlight-color:transparent;
+}
+button{font-family:inherit;}
+input,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;}
+.hidden{display:none !important;}
+a{color:var(--accent);text-decoration:none;}
+.material{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+/* ---------- App shell ---------- */
+#app{
+height:100%;
+width:100%;
+display:flex;
+flex-direction:column;
+}
+/* ---------- Auth screens ---------- */
+#auth{
+height:100%;
+display:flex;
+align-items:center;
+justify-content:center;
+background:linear-gradient(160deg,var(--accent) 0%, var(--accent-2) 45%, #6fd4ff 100%);
+padding:24px;
+}
+.auth-card{
+width:100%;
+max-width:400px;
+background:var(--panel);
+border-radius:24px;
+box-shadow:0 20px 60px rgba(0,20,40,.25);
+padding:36px 28px 28px;
+text-align:center;
+}
+.auth-card.step-anim{animation:pop .4s cubic-bezier(.2,.8,.2,1);}
+@keyframes pop{from{transform:translateY(14px) scale(.98);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+.auth-card .field, .auth-card .btn, .auth-card .demo-hint, .auth-card .avatar-pick{animation:fieldIn .35s cubic-bezier(.2,.8,.2,1) backwards;}
+.auth-card .field:nth-child(2){animation-delay:.03s;}
+.auth-card .field:nth-child(3){animation-delay:.06s;}
+@keyframes fieldIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.auth-logo{
+width:72px;height:72px;border-radius:22px;margin:0 auto 18px;
+background:linear-gradient(160deg,var(--accent),var(--accent-2));
+display:flex;align-items:center;justify-content:center;
+color:#fff;font-size:34px;font-weight:700;
+box-shadow:0 10px 24px rgba(10,132,255,.35);
+}
+.auth-title{font-size:22px;font-weight:700;margin:0 0 6px;}
+.auth-sub{font-size:14px;color:var(--text-dim);margin:0 0 26px;line-height:1.5;}
+.field{
+display:flex;align-items:center;gap:8px;
+background:var(--bg-2);
+border:1px solid var(--border);
+border-radius:14px;
+padding:13px 14px;
+margin-bottom:12px;
+text-align:left;
+}
+.field input{
+border:none;background:transparent;outline:none;color:var(--text);
+width:100%;font-size:15px;
+}
+.field .cc{color:var(--text-dim);font-size:15px;white-space:nowrap;}
+.btn{
+width:100%;
+padding:13px 16px;
+border:none;
+border-radius:14px;
+background:var(--accent);
+color:#fff;
+font-size:15px;
+font-weight:600;
+cursor:pointer;
+transition:transform .12s ease, opacity .12s ease, background .15s ease;
+}
+.btn:active{transform:scale(.98);}
+.btn.secondary{background:var(--bg-3);color:var(--text);}
+.btn.ghost{background:transparent;color:var(--accent);}
+.btn:disabled{opacity:.5;cursor:default;}
+.auth-foot{margin-top:16px;font-size:13px;color:var(--text-faint);}
+.code-boxes{display:flex;gap:8px;justify-content:center;margin:6px 0 16px;}
+.code-boxes input{
+width:42px;height:52px;text-align:center;font-size:22px;font-weight:700;
+border-radius:12px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);outline:none;
+}
+.code-boxes input:focus{border-color:var(--accent);}
+.avatar-pick{
+width:96px;height:96px;border-radius:50%;margin:0 auto 18px;
+background:var(--bg-3);display:flex;align-items:center;justify-content:center;
+color:var(--text-faint);cursor:pointer;position:relative;overflow:hidden;border:2px dashed var(--border);
+}
+.avatar-pick img{width:100%;height:100%;object-fit:cover;}
+.demo-hint{
+background:var(--accent-soft);color:var(--accent-2);border-radius:12px;
+padding:10px 12px;font-size:12.5px;margin-bottom:14px;line-height:1.5;text-align:left;
+}
+/* ---------- Main layout (adaptive) ---------- */
+#main{
+height:100%;
+display:grid;
+grid-template-columns: 88px 340px 1fr;
+background:var(--bg);
+}
+#rail{
+grid-column:1;
+background:var(--panel);
+border-right:1px solid var(--border);
+display:flex;flex-direction:column;align-items:center;
+padding:calc(14px + var(--safe-top)) 0 14px;
+gap:6px;
+}
+.rail-btn{
+width:52px;height:52px;border-radius:16px;border:none;background:transparent;color:var(--text-dim);
+display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;
+transition:background .2s cubic-bezier(.2,.8,.2,1), color .2s ease, transform .12s ease;
+}
+.rail-btn:active{transform:scale(.92);}
+.rail-btn.active{background:var(--accent-soft);color:var(--accent-2);}
+.rail-spacer{flex:1;}
+.rail-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;cursor:pointer;border:2px solid var(--border);transition:transform .15s ease;}
+.rail-avatar:active{transform:scale(.92);}
+#sidebar{
+grid-column:2;
+border-right:1px solid var(--border);
+display:flex;flex-direction:column;
+background:var(--panel);
+min-width:0;
+}
+.sidebar-head{
+display:flex;align-items:center;gap:10px;
+padding:calc(14px + var(--safe-top)) 14px 10px;
+}
+.sidebar-head h1{font-size:20px;margin:0;flex:1;}
+.icon-btn{
+width:38px;height:38px;border-radius:12px;border:none;background:var(--bg-2);color:var(--text-dim);
+display:flex;align-items:center;justify-content:center;cursor:pointer;
+transition:background .18s ease, transform .12s ease;
+}
+.icon-btn:hover{background:var(--bg-3);}
+.icon-btn:active{transform:scale(.9);}
+.search-box{
+margin:0 14px 8px;
+display:flex;align-items:center;gap:8px;
+background:var(--bg-2);border-radius:12px;padding:9px 12px;
+}
+.search-box input{border:none;background:transparent;outline:none;color:var(--text);width:100%;font-size:14.5px;}
+#chatList{flex:1;overflow-y:auto;padding:4px 6px;}
+.chat-item{
+display:flex;align-items:center;gap:12px;
+padding:9px 8px;border-radius:14px;cursor:pointer;
+margin-bottom:2px;position:relative;
+transition:background .18s cubic-bezier(.2,.8,.2,1), transform .1s ease;
+animation:itemIn .25s cubic-bezier(.2,.8,.2,1) backwards;
+}
+.chat-item:hover{background:var(--bg-2);}
+.chat-item:active{transform:scale(.985);}
+.chat-item.active{background:var(--accent-soft);}
+@keyframes itemIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.avatar-wrap{position:relative;flex-shrink:0;}
+.avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--bg-3);}
+.avatar.sm{width:20px;height:20px;}
+.online-dot{
+position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;
+background:var(--online);border:2.5px solid var(--panel);
+animation:dotPulse 2.2s ease-in-out infinite;
+}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 rgba(61,220,113,.45);}50%{box-shadow:0 0 0 4px rgba(61,220,113,0);}}
+.chat-item .meta{flex:1;min-width:0;}
+.chat-item .row1{display:flex;justify-content:space-between;align-items:baseline;gap:6px;}
+.chat-item .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-item .time{font-size:12px;color:var(--text-faint);flex-shrink:0;}
+.chat-item .row2{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.chat-item .preview{font-size:13.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.unread-badge{
+min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;
+font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;flex-shrink:0;
+animation:badgePop .3s cubic-bezier(.3,1.4,.5,1);
+}
+@keyframes badgePop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+.empty-state{padding:40px 24px;text-align:center;color:var(--text-faint);font-size:13.5px;}
+#chatPane{
+grid-column:3;
+display:flex;flex-direction:column;
+min-width:0;
+background:var(--bg);
+}
+.chat-header{
+display:flex;align-items:center;gap:10px;
+padding:calc(10px + var(--safe-top)) 16px;
+border-bottom:1px solid var(--border);
+background:var(--panel);
+}
+.back-btn{display:none;}
+.chat-header .htitle{flex:1;min-width:0;}
+.chat-header .name{font-weight:600;font-size:15.5px;}
+.chat-header .status{font-size:12.5px;color:var(--text-dim);}
+.chat-header .actions{display:flex;gap:4px;}
+#messages{
+flex:1;overflow-y:auto;padding:16px 18px;
+display:flex;flex-direction:column;gap:2px;
+background:
+radial-gradient(circle at 10% 8%, var(--bg-2) 0%, transparent 45%),
+radial-gradient(circle at 90% 90%, var(--bg-2) 0%, transparent 45%),
+var(--bg);
+}
+.day-sep{align-self:center;font-size:12px;color:var(--text-faint);background:var(--bg-2);padding:4px 12px;border-radius:10px;margin:10px 0;}
+.msg-row{display:flex;max-width:78%;margin:3px 0;animation:bubbleIn .28s cubic-bezier(.2,.8,.2,1) backwards;}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(8px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+.msg-row.out{align-self:flex-end;flex-direction:row-reverse;}
+.bubble{
+padding:8px 12px 7px;border-radius:var(--radius-md);
+background:var(--bubble-in);color:var(--bubble-in-text);
+font-size:14.5px;line-height:1.4;position:relative;word-wrap:break-word;
+box-shadow:0 1px 1px rgba(0,0,0,.03);
+}
+.msg-row.out .bubble{background:var(--bubble-out);color:var(--bubble-out-text);}
+.bubble .btext{white-space:pre-wrap;}
+.bubble .bmeta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:3px;font-size:11px;color:var(--text-faint);}
+.bubble .lock{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;opacity:.65;}
+.bubble img.media{max-width:220px;border-radius:12px;display:block;margin-top:2px;}
+.voice-msg{display:flex;align-items:center;gap:8px;min-width:180px;}
+.voice-msg button{
+width:32px;height:32px;border-radius:50%;border:none;background:var(--accent);color:#fff;
+display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+}
+.voice-bar{flex:1;height:3px;background:var(--border);border-radius:3px;position:relative;overflow:hidden;}
+.voice-bar i{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--accent);}
+.tick-double{color:var(--accent-2);}
+.p2p-badge{font-size:9.5px;color:var(--text-faint);border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-left:3px;}
+#composer{
+display:flex;align-items:flex-end;gap:8px;
+padding:10px 14px calc(10px + var(--safe-bottom));
+border-top:1px solid var(--border);
+background:var(--panel);
+}
+#msgInput{
+flex:1;resize:none;border:1px solid var(--border);background:var(--bg-2);
+border-radius:18px;padding:10px 14px;font-size:14.5px;max-height:120px;outline:none;color:var(--text);
+line-height:1.35;
+}
+#msgInput:focus{border-color:var(--accent);}
+.round-btn{
+width:40px;height:40px;border-radius:50%;border:none;background:var(--bg-2);color:var(--text-dim);
+display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+transition:transform .12s ease, background .18s ease;
+}
+.round-btn.primary{background:var(--accent);color:#fff;}
+.round-btn:active{transform:scale(.94);}
+.rec-indicator{color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px;padding:0 8px;}
+.rec-dot{width:9px;height:9px;border-radius:50%;background:var(--danger);animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:.2;}}
+.chat-placeholder{
+flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-faint);gap:10px;
+}
+.chat-placeholder .big{width:64px;height:64px;stroke-width:1.2;}
+/* ---------- Panels (settings / devices / profile) ---------- */
+.panel-screen{
+grid-column:2 / span 2;
+background:var(--panel);
+display:flex;flex-direction:column;
+border-right:1px solid var(--border);
+}
+.panel-head{
+display:flex;align-items:center;gap:12px;padding:calc(14px + var(--safe-top)) 16px 10px;border-bottom:1px solid var(--border);
+}
+.panel-head h2{font-size:18px;margin:0;flex:1;}
+.panel-body{flex:1;overflow-y:auto;padding:16px;}
+.settings-profile{display:flex;flex-direction:column;align-items:center;padding:10px 0 22px;}
+.settings-profile img{width:88px;height:88px;border-radius:50%;object-fit:cover;margin-bottom:10px;}
+.settings-profile .n{font-weight:700;font-size:17px;}
+.settings-profile .u{color:var(--text-dim);font-size:13.5px;margin-top:2px;}
+.list-row{
+display:flex;align-items:center;gap:14px;padding:13px 8px;border-bottom:1px solid var(--border);cursor:pointer;
+}
+.list-row:last-child{border-bottom:none;}
+.list-row .li-icon{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.list-row .li-text{flex:1;}
+.list-row .li-title{font-size:14.5px;font-weight:500;}
+.list-row .li-sub{font-size:12.5px;color:var(--text-dim);}
+.toggle{width:44px;height:26px;border-radius:14px;background:var(--bg-3);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s;}
+.toggle.on{background:var(--accent);}
+.toggle i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+.toggle.on i{left:20px;}
+.device-card{
+border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;
+}
+.device-card .di{width:36px;height:36px;border-radius:10px;background:var(--bg-2);color:var(--text-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.device-card .dt{flex:1;}
+.device-card .dname{font-weight:600;font-size:14px;}
+.device-card .dmeta{font-size:12px;color:var(--text-dim);margin-top:2px;line-height:1.5;}
+.device-card .cur{color:var(--online);font-weight:600;}
+.device-card .term{background:none;border:none;color:var(--danger);font-size:12.5px;cursor:pointer;padding:4px;}
+/* ---------- Call overlay ---------- */
+#callOverlay{
+position:fixed;inset:0;background:#0b0d10;color:#fff;z-index:80;
+display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+padding:calc(40px + var(--safe-top)) 20px calc(30px + var(--safe-bottom));
+animation:overlayIn .3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes overlayIn{from{opacity:0;transform:scale(1.02);}to{opacity:1;transform:scale(1);}}
+#callOverlay video{border-radius:16px;background:#000;}
+#remoteVideo{width:100%;max-width:640px;max-height:60vh;object-fit:cover;}
+#localVideo{position:absolute;width:110px;height:150px;right:20px;top:calc(20px + var(--safe-top));object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.2);}
+.call-info{text-align:center;margin-top:10px;}
+.call-info .cname{font-size:22px;font-weight:700;}
+.call-info .cstatus{font-size:14px;color:#9aa3ad;margin-top:4px;}
+.call-avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;margin-bottom:16px;animation:overlayIn .4s cubic-bezier(.2,.8,.2,1);}
+.call-controls{display:flex;gap:18px;}
+.call-btn{
+width:58px;height:58px;border-radius:50%;border:none;background:rgba(255,255,255,.12);color:#fff;
+display:flex;align-items:center;justify-content:center;cursor:pointer;
+transition:background .18s ease, transform .12s ease;
+}
+.call-btn:active{transform:scale(.9);}
+.call-btn.end{background:var(--danger);}
+.call-btn.active{background:#fff;color:#0b0d10;}
+/* ---------- Toast ---------- */
+#toastHost{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;}
+.toast{background:#20232a;color:#fff;padding:10px 18px;border-radius:12px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:toastin .2s ease;}
+/* ---------- Modal ---------- */
+.modal-overlay{
+position:fixed;inset:0;z-index:220;
+background:rgba(10,12,16,.45);
+display:flex;align-items:center;justify-content:center;padding:20px;
+opacity:0;transition:opacity .2s ease;
+}
+.modal-overlay.show{opacity:1;}
+.modal-card{
+background:var(--panel);border-radius:20px;padding:22px 20px;width:min(380px,100%);
+box-shadow:0 24px 60px rgba(0,0,0,.3);
+transform:scale(.92) translateY(10px);
+transition:transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.modal-overlay.show .modal-card{transform:scale(1) translateY(0);}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:6px;}
+.modal-msg{font-size:13.5px;color:var(--text-dim);line-height:1.5;margin-bottom:14px;}
+.modal-fields{display:flex;flex-direction:column;gap:2px;}
+.modal-fields textarea{
+width:100%;min-height:90px;resize:vertical;border:1px solid var(--border);background:var(--bg-2);
+border-radius:14px;padding:10px 14px;font-size:13.5px;color:var(--text);outline:none;font-family:inherit;
+}
+.modal-fields textarea:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:10px;margin-top:14px;}
+.modal-actions .btn{margin:0;}
+.btn.danger{background:var(--danger);}
+@keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+/* ---------- Bottom nav (mobile) ---------- */
+#bottomNav{display:none;}
+/* =========================================================================
+RESPONSIVE BREAKPOINTS
+========================================================================= */
+@media (max-width: 980px){
+#main{grid-template-columns: 300px 1fr;}
+#rail{display:none;}
+#sidebar{grid-column:1;}
+#chatPane{grid-column:2;}
+.panel-screen{grid-column:1 / span 2;}
+.sidebar-head .icon-btn.menu-btn{display:flex;}
+}
+@media (max-width: 680px){
+#main{grid-template-columns: 1fr;display:block;position:relative;height:100%;}
+#sidebar,#chatPane,.panel-screen{
+grid-column:auto;
+position:absolute;inset:0;
+width:100%;height:100%;
+border-right:none;
+transition:transform .25s ease;
+}
+#sidebar{z-index:2;}
+#chatPane{z-index:3;transform:translateX(100%);}
+#chatPane.show{transform:translateX(0);}
+.panel-screen{z-index:4;transform:translateX(100%);}
+.panel-screen.show{transform:translateX(0);}
+.back-btn{display:flex !important;}
+.msg-row{max-width:88%;}
+#localVideo{width:84px;height:120px;}
+}
+@media (min-width:681px){
+#chatPane{position:relative;}
 }
 </style>
 </head>
-<body>
-
-<div id="loginScreen">
-  <div class="loginBox">
-    <h1>Drugeling</h1>
-    <p>Децентрализованный мессенджер · данные в твоём браузере</p>
-    <div class="avPick" id="avPick"></div>
-    <input class="inp" id="loginName" placeholder="Твой никнейм" maxlength="24">
-    <button class="btnMain" id="loginBtn">Войти</button>
-  </div>
+<body data-theme="light">
+<div id="app">
+<!-- ======================= AUTH ======================= -->
+<div id="auth">
+<div class="auth-card" id="authCard">
+<!-- steps injected by JS -->
 </div>
-
-<div class="app hidden" id="app">
-  <aside class="sidebar">
-    <div class="myRow">
-      <div class="avatar" id="myAvatar">🙂</div>
-      <div class="nm" id="myNameEl">—</div>
-      <button class="iconBtn" id="setBtn" title="Настройки">⚙️</button>
-    </div>
-    <div class="listTitle">Чаты</div>
-    <div id="chatsList"></div>
-  </aside>
-  <main class="main">
-    <div id="emptyState"><div class="big">💬</div><div>Выберите чат, чтобы начать переписку</div></div>
-    <div id="chatView" class="hidden">
-      <div class="chatHead">
-        <button class="iconBtn back" id="backBtn">←</button>
-        <div class="avatar" id="chAvatar">🙂</div>
-        <div class="chInfo">
-          <div class="chName" id="chName">—</div>
-          <div class="chStatus" id="chStatus">был(а) недавно</div>
-        </div>
-        <button class="iconBtn" id="callAudio" title="Аудиозвонок">📞</button>
-        <button class="iconBtn" id="callVideo" title="Видеозвонок">🎥</button>
-      </div>
-      <div id="messages"></div>
-      <div class="inputRow">
-        <input id="msgInput" placeholder="Сообщение" autocomplete="off">
-        <button id="sendBtn">➤</button>
-      </div>
-    </div>
-  </main>
 </div>
-
+<!-- ======================= MAIN ======================= -->
+<div id="main" class="hidden">
+<div id="rail">
+<button class="rail-btn active" data-view="chats" title="Чаты">
+<svg class="material" viewBox="0 0 24 24"><path d="M21 12c0 4.4-9 8-9 8-1.2 0-2.4-.2-3.4-.6L3 21l1.6-4.2C3.6 15.4 3 13.8 3 12c0-4.4 4-8 9-8s9 3.6 9 8Z"/></svg>
+</button>
+<button class="rail-btn" data-view="devices" title="Устройства">
+<svg class="material" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M9 21h6M12 16v5"/></svg>
+</button>
+<button class="rail-btn" data-view="settings" title="Настройки">
+<svg class="material" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+</button>
+<div class="rail-spacer"></div>
+<img class="rail-avatar" id="railAvatar" src="" alt="">
+</div>
+<div id="sidebar">
+<div class="sidebar-head">
+<button class="icon-btn menu-btn" style="display:none" id="mobileMenuBtn">
+<svg class="material" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+<h1>s-messenger</h1>
+<button class="icon-btn" id="newChatBtn" title="Новый чат">
+<svg class="material" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+</div>
+<div class="search-box">
+<svg class="material" style="width:16px;height:16px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+<input id="searchInput" placeholder="Поиск">
+</div>
+<div id="chatList"></div>
+</div>
+<div id="chatPane">
+<div class="chat-placeholder" id="chatPlaceholder">
+<svg class="material big" viewBox="0 0 24 24"><path d="M21 12c0 4.4-4 8-9 8-1.2 0-2.4-.2-3.4-.6L3 21l1.6-4.2C3.6 15.4 3 13.8 3 12c0-4.4 4-8 9-8s9 3.6 9 8Z"/></svg>
+<div>Выберите чат, чтобы начать переписку</div>
+</div>
+<div id="chatActive" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+<div class="chat-header">
+<button class="round-btn back-btn" id="backBtn"><svg class="material" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div class="avatar-wrap"><img class="avatar" id="chatHeadAvatar" src=""><span class="online-dot hidden" id="chatHeadDot"></span></div>
+<div class="htitle">
+<div class="name" id="chatHeadName"></div>
+<div class="status" id="chatHeadStatus">был(а) недавно</div>
+</div>
+<div class="actions">
+<button class="icon-btn" id="voiceCallBtn" title="Голосовой звонок">
+<svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.8 2Z"/></svg>
+</button>
+<button class="icon-btn" id="videoCallBtn" title="Видеозвонок">
+<svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8.5 16 12l6 3.5v-7Z"/></svg>
+</button>
+</div>
+</div>
+<div id="messages"></div>
+<div id="composer">
+<button class="round-btn" id="attachBtn"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M21.4 11.5 12.5 20.4a5 5 0 1 1-7-7L14.6 4.3a3.5 3.5 0 1 1 5 5L10.9 18a2 2 0 1 1-2.8-2.8l7.8-7.8"/></svg></button>
+<input type="file" id="fileInput" accept="image/*" class="hidden">
+<textarea id="msgInput" rows="1" placeholder="Сообщение"></textarea>
+<span class="rec-indicator hidden" id="recIndicator"><span class="rec-dot"></span><span id="recTimer">0:00</span></span>
+<button class="round-btn primary" id="sendBtn">
+<svg class="material" style="width:18px;height:18px;stroke:#fff" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+</button>
+</div>
+</div>
+</div>
+<!-- DEVICES PANEL -->
+<div class="panel-screen hidden" id="devicesPanel">
+<div class="panel-head">
+<button class="round-btn back-btn" data-close-panel><svg class="material" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+<h2>Активные сеансы</h2>
+</div>
+<div class="panel-body" id="devicesList"></div>
+</div>
+<!-- SETTINGS PANEL -->
+<div class="panel-screen hidden" id="settingsPanel">
+<div class="panel-head">
+<button class="round-btn back-btn" data-close-panel><svg class="material" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+<h2>Настройки</h2>
+</div>
+<div class="panel-body">
+<div class="settings-profile">
+<img id="settingsAvatar" src="">
+<div class="n" id="settingsName"></div>
+<div class="u" id="settingsPhone"></div>
+</div>
+<div class="list-row" id="editProfileRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div>
+<div class="li-text"><div class="li-title">Изменить профиль</div><div class="li-sub">Имя, аватар, о себе</div></div>
+</div>
+<div class="list-row" id="themeRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.5A5 5 0 0 1 12 3Z"/></svg></div>
+<div class="li-text"><div class="li-title">Тёмная тема</div><div class="li-sub">Переключить оформление</div></div>
+<div class="toggle" id="themeToggle"><i></i></div>
+</div>
+<div class="list-row" id="notifRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9Z"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+<div class="li-text"><div class="li-title">Уведомления</div><div class="li-sub">Показывать новые сообщения</div></div>
+<div class="toggle on" id="notifToggle"><i></i></div>
+</div>
+<div class="list-row" id="devicesRowLink">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M9 21h6M12 16v5"/></svg></div>
+<div class="li-text"><div class="li-title">Активные сеансы</div><div class="li-sub" id="deviceCountSub">—</div></div>
+</div>
+<div class="list-row" id="securityRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z"/></svg></div>
+<div class="li-text"><div class="li-title">Защита сообщений</div><div class="li-sub">Шифрование и проверка целостности — как это работает</div></div>
+</div>
+<div class="list-row" id="backendRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
+<div class="li-text"><div class="li-title">Сервер (синхронизация)</div><div class="li-sub" id="backendSub">Подключение…</div></div>
+</div>
+<div class="list-row" id="turnRow">
+<div class="li-icon"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.8 2Z"/></svg></div>
+<div class="li-text"><div class="li-title">TURN-сервер для звонков</div><div class="li-sub" id="turnSub">Не подключено (P2P напрямую)</div></div>
+</div>
+<div class="list-row" style="color:var(--danger)" id="logoutRow">
+<div class="li-icon" style="background:#ffe9e9;color:#ff4b4b"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></div>
+<div class="li-text"><div class="li-title">Выйти</div></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ======================= CALL OVERLAY ======================= -->
 <div id="callOverlay" class="hidden">
-  <div class="callBox">
-    <div class="callAv" id="callAv">🙂</div>
-    <div class="callNm" id="callNm">—</div>
-    <div class="callSt" id="callSt">Вызов…</div>
-    <div id="videoWrap" class="hidden"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video></div>
-    <audio id="remoteAudio" autoplay></audio>
-    <div class="callCtrls" id="callCtrls"></div>
-  </div>
+<video id="remoteVideo" autoplay playsinline></video>
+<video id="localVideo" autoplay playsinline muted></video>
+<img id="callAvatar" class="call-avatar hidden">
+<audio id="remoteAudio" autoplay></audio>
+<div class="call-info">
+<div class="cname" id="callName"></div>
+<div class="cstatus" id="callStatus">Вызов…</div>
 </div>
-
-<div id="setModal" class="hidden">
-  <div class="sheet">
-    <h2>Настройки <button class="iconBtn" id="setClose">✕</button></h2>
-    <div class="setSec">
-      <div class="setT">Изменить профиль</div><div class="setD">Имя, аватар, о себе</div>
-      <input class="miniInp" id="pName" maxlength="24" placeholder="Имя">
-      <input class="miniInp" id="pBio" maxlength="80" placeholder="О себе">
-      <div class="avPick" id="pAvPick" style="justify-content:flex-start;margin-top:8px"></div>
-      <button class="btnSmall" id="pSave">Сохранить</button>
-    </div>
-    <div class="setSec"><div class="setRow"><div><div class="setT">Тёмная тема</div><div class="setD">Переключить оформление</div></div><div class="sw on" id="swTheme"></div></div></div>
-    <div class="setSec"><div class="setRow"><div><div class="setT">Уведомления</div><div class="setD">Показывать новые сообщения</div></div><div class="sw" id="swNotif"></div></div></div>
-    <div class="setSec"><div class="setT">Активные сеансы</div><div id="sessList"></div></div>
-    <div class="setSec"><div class="setT">Защита сообщений</div><div class="setD" id="cryptoInfo">Шифрование ECDH + AES-GCM, целостность проверяется тегом GCM. Ключи не покидают устройство.</div></div>
-    <div class="setSec"><div class="setRow"><div><div class="setT">Supabase (синхронизация)</div><div class="setD">Не настроено</div></div></div></div>
-    <div class="setSec">
-      <div class="setT">TURN-сервер для звонков</div><div class="setD" id="turnState">Только STUN (Google)</div>
-      <input class="miniInp" id="turnUrl" placeholder="turn:host:port">
-      <input class="miniInp" id="turnUser" placeholder="login">
-      <input class="miniInp" id="turnPass" placeholder="password">
-      <button class="btnSmall" id="turnSave">Сохранить TURN</button>
-    </div>
-    <div class="setSec"><button class="btnSmall btnDanger" id="logoutBtn" style="width:100%">Выйти</button></div>
-  </div>
+<div class="call-controls">
+<button class="call-btn" id="muteBtn"><svg class="material" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4"/></svg></button>
+<button class="call-btn" id="camToggleBtn"><svg class="material" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8.5 16 12l6 3.5v-7Z"/></svg></button>
+<button class="call-btn end" id="endCallBtn"><svg class="material" viewBox="0 0 24 24" style="stroke:#fff"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.8 2Z"/></svg></button>
 </div>
-
-<script>
-/* ===== COOKIE ХРАНИЛИЩЕ ===== */
-function setC(k,v,d){document.cookie=k+'='+encodeURIComponent(JSON.stringify(v))+';max-age='+((d||365)*86400)+';path=/;SameSite=Lax'}
-function getC(k){var m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));return m?JSON.parse(decodeURIComponent(m[1])):null}
-function delC(k){document.cookie=k+'=;max-age=0;path=/'}
-var safe=function(n){return n.replace(/[^a-z0-9]/gi,'_')};
-var HIST_MAX=40; // cookie ~4KB, хвостаем последние 40 сообщений
-
-/* ===== СОСТОЯНИЕ ===== */
-var me=getC('dg_profile'), ws=null, peers={}, aesCache={}, myPriv=null, myPubJwk=null;
-var currentChat=null, settings=getC('dg_settings')||{theme:'dark',notif:false,turn:null};
-var pc=null, localStream=null, callPeer=null, callVideo=false, incoming=null, callTimer=null;
-
-/* ===== КРИПТО ===== */
-var b64=function(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))};
-var unb64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
-async function ensureKeys(){
-  if(myPriv)return;
-  var priv=getC('dg_priv'),pub=getC('dg_pub');
-  if(!priv){
-    var kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
-    priv=await crypto.subtle.exportKey('jwk',kp.privateKey);
-    pub=await crypto.subtle.exportKey('jwk',kp.publicKey);
-    setC('dg_priv',priv);setC('dg_pub',pub);
-  }
-  myPriv=await crypto.subtle.importKey('jwk',priv,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
-  myPubJwk=pub;
-}
-async function aesWith(peer){
-  if(aesCache[peer])return aesCache[peer];
-  var keys=getC('dg_keys')||{},jwk=keys[peer];
-  if(!jwk)return null;
-  var pub=await crypto.subtle.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,[]);
-  var aes=await crypto.subtle.deriveKey({name:'ECDH',public:pub},myPriv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  aesCache[peer]=aes;return aes;
-}
-async function encText(aes,text){
-  var iv=crypto.getRandomValues(new Uint8Array(12));
-  var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aes,new TextEncoder().encode(text));
-  return {iv:b64(iv),ct:b64(ct)};
-}
-async function decText(aes,m){
-  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},aes,unb64(m.ct));
-  return new TextDecoder().decode(pt);
-}
-
-/* ===== ИСТОРИЯ (cookie) ===== */
-function histKey(p){return 'dg_hist_'+safe(p)}
-function getHist(p){return getC(histKey(p))||[]}
-function pushHist(p,rec){var h=getHist(p);h.push(rec);if(h.length>HIST_MAX)h=h.slice(h.length-HIST_MAX);setC(histKey(p),h)}
-function updHist(p,id,patch){var h=getHist(p);h.forEach(function(m){if(m.id===id)Object.assign(m,patch)});setC(histKey(p),h)}
-
-/* ===== UI HELPERS ===== */
-var $=function(id){return document.getElementById(id)};
-function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:14px;z-index:999;font-size:14px';document.body.appendChild(d);setTimeout(function(){d.remove()},2500)}
-function fmtTime(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
-function lastSeenTxt(p){
-  if(peers[p]&&peers[p].online)return null;
-  var ls=(getC('dg_lastseen')||{})[p];
-  if(!ls)return 'был(а) недавно';
-  if(Date.now()-ls<3600000)return 'был(а) недавно';
-  return 'был(а) в '+fmtTime(ls);
-}
-function applyTheme(){document.body.classList.toggle('light',settings.theme==='light');$('swTheme').classList.toggle('on',settings.theme==='dark')}
-
-/* ===== АВАТАРЫ ===== */
-var EMO=['🙂','😎','🐱','🦊','🌸','⚡','🎧','🚀'];
-function buildAvPick(el,sel,cb){
-  el.innerHTML='';EMO.forEach(function(e){
-    var b=document.createElement('button');b.textContent=e;if(e===sel)b.classList.add('sel');
-    b.onclick=function(){el.querySelectorAll('button').forEach(function(x){x.classList.remove('sel')});b.classList.add('sel');cb(e)};el.appendChild(b);
-  });
-}
-
-/* ===== LOGIN ===== */
-var pickAv='🙂';
-buildAvPick($('avPick'),pickAv,function(e){pickAv=e});
-$('loginBtn').onclick=async function(){
-  var n=$('loginName').value.trim();
-  if(!n)return toast('Введи никнейм');
-  me=getC('dg_profile')||{};
-  me.name=n;me.avatar=pickAv;me.bio=me.bio||'';
-  setC('dg_profile',me);setC('dg_session',1);
-  addSession();enterApp();
-};
-function addSession(){
-  var s=getC('dg_sessions')||[];
-  var ua=/Android/.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Windows/.test(navigator.userAgent)?'Windows':/Mac/.test(navigator.userAgent)?'macOS':'Linux';
-  s.push({dev:ua+' · браузер',t:Date.now()});if(s.length>5)s=s.slice(-5);setC('dg_sessions',s);
-}
-
-/* ===== ENTER / WS ===== */
-async function enterApp(){
-  $('loginScreen').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('myAvatar').textContent=me.avatar;$('myNameEl').textContent=me.name;
-  applyTheme();
-  await ensureKeys();
-  connect();
-  renderChats();
-}
-function connect(){
-  var proto=location.protocol==='https:'?'wss://':'ws://';
-  ws=new WebSocket(proto+location.host);
-  ws.onopen=function(){ws.send(JSON.stringify({type:'register',name:me.name,key:myPubJwk}))};
-  ws.onmessage=function(e){handle(JSON.parse(e.data))};
-  ws.onclose=function(){setTimeout(connect,2000)}; // переподключение после «сна» сервера
-}
-function sendWs(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
-
-/* ===== ВХОДЯЩИЕ ПАКЕТЫ ===== */
-async function handle(d){
-  if(d.type==='registered'){
-    (d.users||[]).forEach(function(u){if(u!==me.name){peers[u]=peers[u]||{};peers[u].online=true}});
-    renderChats();renderStatus();return;
-  }
-  if(d.type==='presence'){
-    peers[d.name]=peers[d.name||'']||{};
-    peers[d.name].online=d.online;
-    if(!d.online){var ls=getC('dg_lastseen')||{};ls[d.name]=Date.now();setC('dg_lastseen',ls)}
-    else{sendWs({type:'pubkey',to:d.name,key:myPubJwk})}
-    renderChats();renderStatus();return;
-  }
-  if(d.type==='pubkey'){
-    var keys=getC('dg_keys')||{};keys[d.from]=d.key;setC('dg_keys',keys);
-    delete aesCache[d.from];
-    flushOutbox(d.from);return;
-  }
-  if(d.type==='pubkey-req'){sendWs({type:'pubkey',to:d.from,key:myPubJwk});return}
-  if(d.type==='queued'){updHist(d.to,d.id,{status:'sent'});renderMsgs();return}
-  if(d.type==='delivered'){updHist(d.to,d.id,{status:'del'});renderMsgs();return}
-  if(d.type==='ack'){updHist(d.from,d.id,{status:'read'});renderMsgs();return}
-  if(d.type==='message'){
-    var aes=await aesWith(d.from);var text='⚠️ ошибка целостности';var ok=true;
-    if(aes){try{text=await decText(aes,d)}catch(e){ok=false}}else{text='🔒 ключи ещё не обменены'}
-    pushHist(d.from,{id:d.id,dir:'in',iv:d.iv,ct:d.ct,time:d.time||Date.now(),ok:ok,plain:text});
-    if(currentChat===d.from&&!document.hidden){sendWs({type:'ack',to:d.from,id:d.id});renderMsgs()}
-    else{var un=getC('dg_unread')||{};un[d.from]=(un[d.from]||0)+1;setC('dg_unread',un);notify(d.from,text)}
-    renderChats();return;
-  }
-  if(d.type==='offer'||d.type==='answer'||d.type==='ice'||d.type==='call-end'||d.type==='decline'){callSignal(d);return}
-}
-function notify(from,text){
-  if(!settings.notif)return;
-  if(Notification.permission==='granted')new Notification(from,{body:text});
-}
-
-/* ===== СПИСОК ЧАТОВ ===== */
-function knownPeers(){
-  var set={};
-  Object.keys(peers).forEach(function(p){set[p]=1});
-  (getC('dg_keys')||{})&&Object.keys(getC('dg_keys')||{}).forEach(function(p){set[p]=1});
-  getHistNames().forEach(function(p){set[p]=1});
-  return Object.keys(set).filter(function(p){return p!==me.name});
-}
-function getHistNames(){
-  var out=[];document.cookie.split(';').forEach(function(c){
-    var m=c.trim().match(/^dg_hist_(.+)=/);if(m)out.push(decodeURIComponent(m[1]).replace(/_/g,' '));
-  });
-  // имена с _ неоднозначны, поэтому берём также ключи из истории через peers
-  Object.keys(peers).forEach(function(p){if(out.indexOf(p)<0)out.push(p)});
-  return out;
-}
-function renderChats(){
-  var el=$('chatsList');el.innerHTML='';
-  var un=getC('dg_unread')||{};
-  knownPeers().forEach(function(p){
-    var h=getHist(p);var last=h[h.length-1];
-    var d=document.createElement('div');
-    d.className='chatItem'+(currentChat===p?' active':'');
-    d.innerHTML='<div class="avatar">'+((getC('dg_profile')||{}).avatar||'🙂')+'</div>'+
-      '<div class="ciInfo"><div class="ciTop"><span class="ciName">'+(peers[p]&&peers[p].online?'<span class="dot"></span>':'')+esc(p)+'</span><span class="ciTime">'+(last?fmtTime(last.time):'')+'</span></div>'+
-      '<div class="ciLast"><span>'+esc(last&&last.plain?last.plain:'нет сообщений')+'</span>'+(un[p]?'<span class="badge">'+un[p]+'</span>':'')+'</div></div>';
-    d.onclick=function(){openChat(p)};
-    el.appendChild(d);
-  });
-}
-function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
-
-/* ===== ЧAT ===== */
-async function openChat(p){
-  currentChat=p;
-  var un=getC('dg_unread')||{};delete un[p];setC('dg_unread',un);
-  $('emptyState').classList.add('hidden');$('chatView').classList.remove('hidden');
-  $('app').classList.add('chatOpen');
-  $('chAvatar').textContent=p.charAt(0).toUpperCase();
-  $('chName').textContent=p;renderStatus();
-  renderChats();renderMsgs();
-  if(!(await aesWith(p))&&peers[p]&&peers[p].online)sendWs({type:'pubkey-req',to:p});
-  getHist(p).forEach(function(m){if(m.dir==='in')sendWs({type:'ack',to:p,id:m.id})});
-}
-function renderStatus(){
-  if(!currentChat)return;
-  var el=$('chStatus');
-  if(peers[currentChat]&&peers[currentChat].online){el.textContent='в сети';el.classList.add('on')}
-  else{el.textContent=lastSeenTxt(currentChat);el.classList.remove('on')}
-}
-async function renderMsgs(){
-  if(!currentChat)return;
-  var el=$('messages');el.innerHTML='';
-  var aes=await aesWith(currentChat);
-  for(var i=0;i<getHist(currentChat).length;i++){
-    var m=getHist(currentChat)[i];
-    var text=m.plain;
-    if(text===undefined&&aes&&m.ct){try{text=await decText(aes,m)}catch(e){text='⚠️ ошибка целостности'}}
-    if(text===undefined)text='…';
-    var st=m.dir==='out'?(m.status==='read'?' ✓✓':m.status==='del'?' ✓✓':m.status==='waiting'?' 🕒':' ✓'):'';
-    var d=document.createElement('div');
-    d.className='msg '+m.dir+(m.ok===false?' err':'');
-    d.innerHTML=esc(text)+'<div class="mMeta">'+fmtTime(m.time)+st+'</div>';
-    el.appendChild(d);
-  }
-  el.scrollTop=el.scrollHeight;
-}
-async function sendMsg(){
-  var t=$('msgInput').value.trim();if(!t||!currentChat)return;
-  $('msgInput').value='';
-  var id=Math.random().toString(36).slice(2,10);
-  var aes=await aesWith(currentChat);
-  var rec={id:id,dir:'out',time:Date.now(),status:aes?'send':'waiting',plain:t};
-  pushHist(currentChat,rec);renderMsgs();renderChats();
-  if(aes){var c=await encText(aes,t);sendWs({type:'message',to:currentChat,id:id,iv:c.iv,ct:c.ct,time:rec.time});updHist(currentChat,id,{status:'sent',iv:c.iv,ct:c.ct})}
-}
-async function flushOutbox(peer){
-  var aes=await aesWith(peer);if(!aes)return;
-  getHist(peer).forEach(async function(m){
-    if(m.dir==='out'&&m.status==='waiting'&&m.plain){
-      var c=await encText(aes,m.plain);
-      sendWs({type:'message',to:peer,id:m.id,iv:c.iv,ct:c.ct,time:m.time});
-      updHist(peer,m.id,{status:'sent',iv:c.iv,ct:c.ct});
-      if(currentChat===peer)renderMsgs();
-    }
-  });
-}
-$('sendBtn').onclick=sendMsg;
-$('msgInput').addEventListener('keypress',function(e){if(e.key==='Enter')sendMsg()});
-$('backBtn').onclick=function(){$('app').classList.remove('chatOpen')};
-
-/* ===== ЗВОНКИ P2P ===== */
-function iceCfg(){
-  var s=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
-  if(settings.turn&&settings.turn.url)s.push({urls:settings.turn.url,username:settings.turn.user||'',credential:settings.turn.pass||''});
-  return {iceServers:s};
-}
-function callUI(peer,video,state){
-  callPeer=peer;callVideo=video;
-  $('callOverlay').classList.remove('hidden');
-  $('callAv').textContent=peer.charAt(0).toUpperCase();
-  $('callNm').textContent=peer;$('callSt').textContent=state;
-  $('videoWrap').classList.toggle('hidden',!video);
-}
-function callBtns(mode){
-  var el=$('callCtrls');el.innerHTML='';
-  function add(txt,cls,fn){var b=document.createElement('button');b.className='cBtn '+cls;b.textContent=txt;b.onclick=fn;el.appendChild(b);return b}
-  if(mode==='incoming'){add('✔','acc',acceptCall);add('✖','end',declineCall)}
-  else{add('🎤','',toggleMute);add('✖','end',hangUp);if(callVideo)add('📷','',toggleCam)}
-}
-async function startCall(video){
-  if(!currentChat)return toast('Открой чат');
-  if(!peers[currentChat]||!peers[currentChat].online)return toast('Пользователь не в сети');
-  callUI(currentChat,video,'Вызов…');callBtns('out');
-  try{
-    localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:video});
-    if(video)$('localVideo').srcObject=localStream;
-    pc=new RTCPeerConnection(iceCfg());
-    localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
-    wirePc();
-    var o=await pc.createOffer();await pc.setLocalDescription(o);
-    sendWs({type:'offer',to:currentChat,sdp:o.sdp,video:video});
-  }catch(e){toast('Нет доступа к микрофону/камере');hangUp()}
-}
-function wirePc(){
-  pc.ontrack=function(e){
-    if(callVideo)$('remoteVideo').srcObject=e.streams[0];
-    else $('remoteAudio').srcObject=e.streams[0];
-    $('callSt').textContent='В разговоре';startCallTimer();
-  };
-  pc.onicecandidate=function(e){if(e.candidate)sendWs({type:'ice',to:callPeer,cand:e.candidate})};
-}
-async function callSignal(d){
-  if(d.type==='offer'){
-    incoming=d;callUI(d.from,d.video,'Входящий звонок…');callBtns('incoming');return;
-  }
-  if(d.type==='answer'&&pc){await pc.setRemoteDescription({type:'answer',sdp:d.sdp});$('callSt').textContent='В разговоре';startCallTimer();return}
-  if(d.type==='ice'&&pc){try{await pc.addIceCandidate(d.cand)}catch(e){}return}
-  if(d.type==='decline'){$('callSt').textContent='Отклонён';setTimeout(hangUp,800);return}
-  if(d.type==='call-end'){$('callSt').textContent='Звонок завершён';setTimeout(hangUp,800);return}
-}
-async function acceptCall(){
-  var d=incoming;incoming=null;
-  callUI(d.from,d.video,'Соединение…');callBtns('out');
-  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:d.video});
-  if(d.video)$('localVideo').srcObject=localStream;
-  pc=new RTCPeerConnection(iceCfg());
-  localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
-  wirePc();
-  await pc.setRemoteDescription({type:'offer',sdp:d.sdp});
-  var a=await pc.createAnswer();await pc.setLocalDescription(a);
-  sendWs({type:'answer',to:d.from,sdp:a.sdp});
-}
-function declineCall(){sendWs({type:'decline',to:callPeer});hangUp()}
-function hangUp(){sendWs({type:'call-end',to:callPeer});cleanupCall()}
-function cleanupCall(){
-  if(pc){pc.close();pc=null}
-  if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
-  clearInterval(callTimer);$('callOverlay').classList.add('hidden');incoming=null;
-}
-function startCallTimer(){var s=0;clearInterval(callTimer);callTimer=setInterval(function(){s++;$('callSt').textContent='В разговоре '+('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},1000)}
-function toggleMute(){if(localStream){var t=localStream.getAudioTracks()[0];t.enabled=!t.enabled}}
-function toggleCam(){if(localStream){var t=localStream.getVideoTracks()[0];t.enabled=!t.enabled}}
-$('callAudio').onclick=function(){startCall(false)};
-$('callVideo').onclick=function(){startCall(true)};
-
-/* ===== НАСТРОЙКИ ===== */
-$('setBtn').onclick=function(){
-  $('setModal').classList.remove('hidden');
-  $('pName').value=me.name;$('pBio').value=me.bio||'';
-  buildAvPick($('pAvPick'),me.avatar,function(e){me.avatar=e});
-  $('swNotif').classList.toggle('on',settings.notif);
-  var s=getC('dg_sessions')||[];
-  $('sessList').innerHTML=s.map(function(x,i){return '<div class="sessItem">'+(i===s.length-1?'🟢 ':'⚪ ')+x.dev+' · '+new Date(x.t).toLocaleString('ru-RU')+'</div>'}).join('')||'<div class="sessItem">—</div>';
-  $('turnState').textContent=settings.turn&&settings.turn.url?settings.turn.url:'Только STUN (Google)';
-  fingerprint();
-};
-$('setClose').onclick=function(){$('setModal').classList.add('hidden')};
-$('swTheme').onclick=function(){settings.theme=settings.theme==='dark'?'light':'dark';setC('dg_settings',settings);applyTheme()};
-$('swNotif').onclick=async function(){
-  settings.notif=!settings.notif;setC('dg_settings',settings);
-  if(settings.notif&&Notification.permission!=='granted')await Notification.requestPermission();
-  $('swNotif').classList.toggle('on',settings.notif);
-};
-$('pSave').onclick=function(){
-  me.name=$('pName').value.trim()||me.name;me.bio=$('pBio').value.trim();
-  setC('dg_profile',me);$('myAvatar').textContent=me.avatar;$('myNameEl').textContent=me.name;
-  sendWs({type:'register',name:me.name,key:myPubJwk});toast('Профиль сохранён');
-};
-$('turnSave').onclick=function(){
-  var u=$('turnUrl').value.trim();
-  settings.turn=u?{url:u,user:$('turnUser').value.trim(),pass:$('turnPass').value.trim()}:null;
-  setC('dg_settings',settings);$('turnState').textContent=u?u:'Только STUN (Google)';toast('TURN сохранён');
-};
-$('logoutBtn').onclick=function(){delC('dg_session');location.reload()};
-async function fingerprint(){
-  try{
-    var h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(myPubJwk)));
-    var hex=Array.from(new Uint8Array(h)).map(function(b){return b.toString(16).padStart(2,'0')}).join('').slice(0,16);
-    $('cryptoInfo').textContent='Шифрование ECDH P-256 + AES-GCM 256. Отпечаток твоего ключа: '+hex;
-  }catch(e){}
-}
-
-/* ===== СТАРТ ===== */
-if(getC('dg_session')&&getC('dg_profile')){me=getC('dg_profile');enterApp()}
-</script>
+</div>
+<!-- Incoming call banner -->
+<div id="incomingCall" class="hidden" style="position:fixed;top:calc(14px + var(--safe-top));left:50%;transform:translateX(-50%);background:var(--panel);box-shadow:var(--shadow);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:90;">
+<img id="incomingAvatar" class="avatar" style="width:44px;height:44px">
+<div><div style="font-weight:600" id="incomingName"></div><div style="font-size:12.5px;color:var(--text-dim)" id="incomingType">Входящий звонок…</div></div>
+<button class="round-btn primary" id="acceptCallBtn"><svg class="material" style="width:16px;height:16px;stroke:#fff" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 0 2.2 2 19.8 19.8 0 0 0 8.6-3.1 19.5 19.5 0 0 0 6-6A19.8 19.8 0 0 0 21.9 4.2 2 2 0 0 0 19.9 2h-3a2 2 0 0 0-2 1.7c-.1.9-.3 1.8-.6 2.7a2 2 0 0 0 .4 2.1L16 9.9a16 16 0 0 1-6 6l-1.4-1.3a2 2 0 0 0-2.1-.4c-.9.3-1.8.5-2.7.6a2 2 0 0 0-1.8 2Z" transform="scale(-1,1) translate(-24,0)"/></svg></button>
+<button class="round-btn" style="background:var(--danger);color:#fff" id="declineCallBtn"><svg class="material" style="width:16px;height:16px;stroke:#fff" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div id="toastHost"></div>
+</div>
+<script src="app.js"></script>
 </body>
 </html>
