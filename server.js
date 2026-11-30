@@ -9,14 +9,12 @@ const wss = new WebSocket.Server({ server });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const clients = new Map(); // имя -> ws
-const pending = new Map(); // имя -> [сообщения] (удаляются при доставке)
+const clients = new Map();
+const pending = new Map();
 
 function send(ws, data) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
 }
-
-function onlineList() { return Array.from(clients.keys()); }
 
 wss.on('connection', (ws) => {
   let myName = null;
@@ -31,21 +29,18 @@ wss.on('connection', (ws) => {
       const old = clients.get(myName);
       if (old && old !== ws) { try { old.close(); } catch (e) {} }
       clients.set(myName, ws);
-      send(ws, { type: 'registered', name: myName, users: onlineList() });
-
-      // Пользователь открыл мессенджер -> отдаём отложенные и УДАЛЯЕМ с сервера
+      send(ws, { type: 'registered', name: myName, users: Array.from(clients.keys()) });
       const queue = pending.get(myName);
       if (queue && queue.length) {
         queue.forEach(m => send(ws, m));
         pending.delete(myName);
       }
-
       wss.clients.forEach(c => {
         if (c !== ws) send(c, { type: 'presence', name: myName, online: true });
       });
       if (data.key) {
         wss.clients.forEach(c => {
-          if (c !== ws) send(c, { type: 'pubkey', from: myName, key: data.key });
+          if (c !== ws) send(c, { type: 'pubkey', from: myName, key: data.key, profile: data.profile || null });
         });
       }
       return;
@@ -53,7 +48,7 @@ wss.on('connection', (ws) => {
 
     if (!myName) return;
 
-    const relayTypes = ['message','ack','offer','answer','ice','call-end','decline','pubkey','pubkey-req'];
+    const relayTypes = ['message','ack','offer','answer','ice','call-offer','call-end','decline','pubkey','pubkey-req'];
     if (relayTypes.includes(data.type)) {
       const target = clients.get(data.to);
       const packet = Object.assign({}, data, { from: myName });
