@@ -1,396 +1,145 @@
-// Глобальные переменные
-let socket;
-let myId = null;
-let myName = null;
-let currentChatUser = null;
-let peerConnection = null;
-let localStream = null;
-let isVideoCall = false;
-
-// Элементы DOM
-const loginScreen = document.getElementById('loginScreen');
-const mainApp = document.getElementById('mainApp');
-const usernameInput = document.getElementById('usernameInput');
-const joinBtn = document.getElementById('joinBtn');
-const usersList = document.getElementById('usersList');
-const noChat = document.getElementById('noChat');
-const chatArea = document.getElementById('chatArea');
-const messagesContainer = document.getElementById('messagesContainer');
-const messageInput = document.getElementById('messageInput');
-const sendBtn = document.getElementById('sendBtn');
-const chatUserName = document.getElementById('chatUserName');
-const chatAvatar = document.getElementById('chatAvatar');
-const callModal = document.getElementById('callModal');
-const callUserName = document.getElementById('callUserName');
-const callAvatarLarge = document.getElementById('callAvatarLarge');
-const callStatus = document.getElementById('callStatus');
-const audioCallBtn = document.getElementById('audioCallBtn');
-const videoCallBtn = document.getElementById('videoCallBtn');
-const endCallBtn = document.getElementById('endCallBtn');
-const muteBtn = document.getElementById('muteBtn');
-const speakerBtn = document.getElementById('speakerBtn');
-const remoteVideo = document.getElementById('remoteVideo');
-const localVideo = document.getElementById('localVideo');
-const remoteAudio = document.getElementById('remoteAudio');
-const videoContainer = document.getElementById('videoContainer');
-const myAvatar = document.getElementById('myAvatar');
-const myNameEl = document.getElementById('myName');
-
-// Конфигурация WebRTC
-const rtcConfig = {
-    iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-    ]
-};
-
-// Подключение к серверу
-function connectToServer(name) {
-    myName = name;
-    myNameEl.textContent = name;
-    myAvatar.textContent = name.charAt(0).toUpperCase();
-
-    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-    socket = new WebSocket(protocol + window.location.host);
-
-    socket.onopen = () => {
-        console.log('Подключено к серверу');
-        socket.send(JSON.stringify({ type: 'register', name: myName }));
-    };
-
-    socket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        handleMessage(data);
-    };
-
-    socket.onclose = () => {
-        console.log('Отключено от сервера');
-    };
+/* S-MESSENGER: хранилище — localStorage; сервер — только реле (удаляет после доставки); звонки/медиа — P2P */
+const CONFIG={TURN_SERVERS:[],MAX_LOCAL_MESSAGES:150,REFRESH_MS:1000,HARD_RELOAD_EVERY_SEC:false};
+const iceServers=()=>[...CONFIG.TURN_SERVERS];
+document.head.insertAdjacentHTML('beforeend','<style>.circle-media{width:180px;height:180px;border-radius:50%;object-fit:cover;background:#000;cursor:pointer;display:block}#circleOverlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}#circlePreview{width:min(72vw,340px);aspect-ratio:1/1;border-radius:50%;object-fit:cover}#circleTimer{color:#fff;font-size:16px;font-weight:600}#circleHint{color:#9aa3ad;font-size:13px}</style>');
+const LS={get(k,d=null){try{const v=localStorage.getItem('sm_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sm_'+k,JSON.stringify(v));return true}catch(e){return false}},del(k){localStorage.removeItem('sm_'+k)}};
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now();
+const now=()=>Date.now();
+function toast(m,ms=2600){const h=$('#toastHost');if(!h)return;const t=document.createElement('div');t.className='toast';t.textContent=m;h.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const fmtTime=ts=>new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+const fmtDay=ts=>new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const isSameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const initials=n=>(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function svgAvatar(n,hue){const h=hue??(Math.abs(hashStr(n||'?'))%360);return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="hsl(${h},65%,55%)"/><text x="50%" y="54%" font-size="46" fill="#fff" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle">${initials(n)}</text></svg>`)}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0}return h}
+const bufToHex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha256Hex=async s=>bufToHex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+const escapeHtml=s=>{const d=document.createElement('div');d.textContent=s??'';return d.innerHTML};
+/* crypto */
+async function getOrCreateKeyPair(){let st=LS.get('ecdh_keys');if(st){const priv=await crypto.subtle.importKey('jwk',st.priv,{name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);return{priv,pubJwk:st.pub}}const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);const pub=await crypto.subtle.exportKey('jwk',kp.publicKey),priv=await crypto.subtle.exportKey('jwk',kp.privateKey);LS.set('ecdh_keys',{priv,pub});return{priv:kp.privateKey,pubJwk:pub}}
+async function deriveChatKey(myPriv,theirPub){if(!theirPub)return null;const tp=await crypto.subtle.importKey('jwk',theirPub,{name:'ECDH',namedCurve:'P-256'},true,[]);return crypto.subtle.deriveKey({name:'ECDH',public:tp},myPriv,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function aesEncrypt(key,text){if(!key)return{ct:btoa(unescape(encodeURIComponent(text))),iv:'',plain:true};const iv=crypto.getRandomValues(new Uint8Array(12));const buf=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));return{ct:btoa(String.fromCharCode(...new Uint8Array(buf))),iv:btoa(String.fromCharCode(...iv)),plain:false}}
+async function aesDecrypt(key,p){if(p.plain||!key){try{return decodeURIComponent(escape(atob(p.ct)))}catch(e){return p.ct}}try{const iv=Uint8Array.from(atob(p.iv),c=>c.charCodeAt(0)),ct=Uint8Array.from(atob(p.ct),c=>c.charCodeAt(0));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct))}catch(e){return '⚠️ Не удалось расшифровать'}}
+/* state & storage */
+const State={user:null,myPriv:null,pubJwk:null,chats:[],activeChatId:null,keyCache:new Map(),peers:new Map(),ws:null,theme:'light',pc:null,dc:null,callChatId:null,callType:null,callActive:false,localStream:null,pendingIncoming:null,mediaRecorder:null,recChunks:[],recStart:0,recTimerInt:null,circleRec:null,circleStream:null,circleStart:0,circleInt:null,listSig:''};
+const loadChats=()=>{State.chats=LS.get('chats_'+State.user.username,[])};
+const saveChats=()=>LS.set('chats_'+State.user.username,State.chats);
+const getMsgs=id=>LS.get('msgs_'+id,[]);
+function saveMsgs(id,list){if(list.length>CONFIG.MAX_LOCAL_MESSAGES)list=list.slice(-CONFIG.MAX_LOCAL_MESSAGES);if(!LS.set('msgs_'+id,list)){for(const m of list)if(m.mediaData)m.mediaData=null;if(!LS.set('msgs_'+id,list))LS.set('msgs_'+id,list.slice(-60))}}
+const pushMsg=(id,m)=>{const l=getMsgs(id);l.push(m);saveMsgs(id,l)};
+function patchMsg(id,idm,p){const l=getMsgs(id);const m=l.find(x=>x.id===idm);if(m){Object.assign(m,p);saveMsgs(id,l)}}
+/* ws */
+function connectWS(){if(State.ws&&State.ws.readyState<=1)return;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);State.ws=ws;ws.onopen=()=>{ws.send(JSON.stringify({type:'register',name:State.user.username,key:State.pubJwk,profile:myProfile()}));backendSub()};ws.onmessage=e=>{try{handlePacket(JSON.parse(e.data))}catch(err){}};ws.onclose=()=>{backendSub();setTimeout(connectWS,2500)}}
+const sendWs=o=>{if(State.ws&&State.ws.readyState===1)State.ws.send(JSON.stringify(o))};
+setInterval(()=>sendWs({type:'ping'}),20000);
+const myProfile=()=>({name:State.user.name,avatar:State.user.avatar,bio:State.user.bio||''});
+function setPeer(n,on){const p=State.peers.get(n);if(!on&&p&&p.online){const ls=LS.get('lastseen',{});ls[n]=now();LS.set('lastseen',ls)}State.peers.set(n,{online:on,lastSeen:on?now():((LS.get('lastseen',{})||{})[n]||now())})}
+async function handlePacket(d){
+ if(d.type==='registered'){(d.users||[]).forEach(u=>{if(u!==State.user.username)setPeer(u,true)});renderChatList(true);return}
+ if(d.type==='presence'){setPeer(d.name,d.online);renderChatList(true);updateHeader();return}
+ if(d.type==='pubkey'){const c=State.chats.find(x=>x.peerName===d.from);if(c){c.peerPubJwk=d.key;if(d.profile){if(d.profile.name)c.title=d.profile.name;if(d.profile.avatar)c.avatar=d.profile.avatar}State.keyCache.delete(c.id);saveChats();flushWaiting(c);renderChatList(true)}return}
+ if(d.type==='pubkey-req'){sendWs({type:'pubkey',to:d.from,key:State.pubJwk,profile:myProfile()});return}
+ if(d.type==='queued'||d.type==='delivered'){patchMsg('chat_'+d.to,d.id,{synced:true});if(State.activeChatId==='chat_'+d.to)renderMessages();return}
+ if(d.type==='ack'){patchMsg('chat_'+d.from,d.id,{acked:true});if(State.activeChatId==='chat_'+d.from)renderMessages();return}
+ if(d.type==='message'){await ingest(d);return}
+ if(d.type==='offer'){if(!State.callActive){State.pendingIncoming=d;$('#incomingAvatar').src=(State.chats.find(c=>c.peerName===d.from)||{}).avatar||svgAvatar(d.from);$('#incomingName').textContent=(d.profile&&d.profile.name)||d.from;$('#incomingType').textContent=d.callType==='video'?'Входящий видеозвонок':'Входящий голосовой звонок';$('#incomingCall').classList.remove('hidden')}else if(State.callChatId==='chat_'+d.from&&State.pc){try{await State.pc.setRemoteDescription(d.sdp)}catch(e){}}return}
+ if(d.type==='answer'){if(State.pc){try{await State.pc.setRemoteDescription(d.sdp);$('#callStatus').textContent='Идёт разговор'}catch(e){}}return}
+ if(d.type==='ice'){if(State.pc){try{await State.pc.addIceCandidate(d.candidate)}catch(e){}}return}
+ if(d.type==='decline'){toast('Отклонён');endCall(false);return}
+ if(d.type==='call-end'){endCall(false);return}
+ if(d.type==='dc-media'){ingestP2P(d);return}
 }
-
-// Обработка сообщений от сервера
-function handleMessage(data) {
-    switch (data.type) {
-        case 'id':
-            myId = data.clientId;
-            break;
-
-        case 'users':
-            updateUsersList(data.users);
-            break;
-
-        case 'user-joined':
-            if (data.userId !== myId) {
-                addSystemMessage(`Пользователь ${data.name || data.userId} присоединился`);
-            }
-            break;
-
-        case 'user-left':
-            addSystemMessage('Пользователь отключился');
-            break;
-
-        case 'message':
-            if (data.senderId === currentChatUser) {
-                addMessage(data.text, 'incoming');
-            }
-            break;
-
-        // WebRTC сигналы
-        case 'offer':
-            handleOffer(data);
-            break;
-
-        case 'answer':
-            handleAnswer(data);
-            break;
-
-        case 'ice-candidate':
-            handleIceCandidate(data);
-            break;
-
-        case 'call-ended':
-            endCall();
-            break;
-    }
-}
-
-// Обновление списка пользователей
-function updateUsersList(users) {
-    usersList.innerHTML = '';
-    users.forEach(userId => {
-        if (userId !== myId) {
-            const userEl = document.createElement('div');
-            userEl.className = 'user-item';
-            userEl.innerHTML = `
-                <div class="avatar">${userId.charAt(0).toUpperCase()}</div>
-                <div class="user-item-name">Пользователь</div>
-                <div class="status-indicator online"></div>
-            `;
-            userEl.onclick = () => selectUser(userId);
-            usersList.appendChild(userEl);
-        }
-    });
-}
-
-// Выбор пользователя для чата
-function selectUser(userId) {
-    currentChatUser = userId;
-    noChat.style.display = 'none';
-    chatArea.style.display = 'flex';
-    chatUserName.textContent = 'Пользователь';
-    chatAvatar.textContent = userId.charAt(0).toUpperCase();
-    messagesContainer.innerHTML = '';
-}
-
-// Отправка сообщения
-function sendMessage() {
-    const text = messageInput.value.trim();
-    if (text && currentChatUser && socket) {
-        socket.send(JSON.stringify({
-            type: 'message',
-            text: text,
-            targetId: currentChatUser
-        }));
-        addMessage(text, 'outgoing');
-        messageInput.value = '';
-    }
-}
-
-// Добавление сообщения в чат
-function addMessage(text, type) {
-    const messageEl = document.createElement('div');
-    messageEl.className = `message ${type}`;
-    const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    messageEl.innerHTML = `
-        <div class="message-text">${escapeHtml(text)}</div>
-        <div class="message-time">${time}</div>
-    `;
-    messagesContainer.appendChild(messageEl);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-}
-
-// Системное сообщение
-function addSystemMessage(text) {
-    const messageEl = document.createElement('div');
-    messageEl.style.cssText = 'text-align: center; color: #64748b; font-size: 13px; padding: 8px;';
-    messageEl.textContent = text;
-    messagesContainer.appendChild(messageEl);
-}
-
-// Экранирование HTML
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// === ЗВОНКИ ===
-
-// Начать звонок
-async function startCall(isVideo) {
-    if (!currentChatUser) return;
-
-    isVideoCall = isVideo;
-    callModal.style.display = 'flex';
-    callUserName.textContent = 'Пользователь';
-    callAvatarLarge.textContent = currentChatUser.charAt(0).toUpperCase();
-    callStatus.textContent = 'Вызов...';
-
-    try {
-        const constraints = {
-            audio: true,
-            video: isVideo
-        };
-
-        localStream = await navigator.mediaDevices.getUserMedia(constraints);
-
-        if (isVideo) {
-            videoContainer.style.display = 'block';
-            localVideo.srcObject = localStream;
-        }
-
-        peerConnection = new RTCPeerConnection(rtcConfig);
-
-        localStream.getTracks().forEach(track => {
-            peerConnection.addTrack(track, localStream);
-        });
-
-        peerConnection.ontrack = (event) => {
-            if (isVideo) {
-                remoteVideo.srcObject = event.streams[0];
-            } else {
-                remoteAudio.srcObject = event.streams[0];
-            }
-            callStatus.textContent = 'В разговоре';
-        };
-
-        peerConnection.onicecandidate = (event) => {
-            if (event.candidate) {
-                socket.send(JSON.stringify({
-                    type: 'ice-candidate',
-                    candidate: event.candidate,
-                    targetId: currentChatUser
-                }));
-            }
-        };
-
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-
-        socket.send(JSON.stringify({
-            type: 'offer',
-            offer: offer,
-            targetId: currentChatUser,
-            isVideo: isVideo
-        }));
-
-    } catch (error) {
-        console.error('Ошибка доступа к медиа:', error);
-        callStatus.textContent = 'Нет доступа к камере/микрофону';
-        setTimeout(endCall, 2000);
-    }
-}
-
-// Обработка входящего offer
-async function handleOffer(data) {
-    if (!peerConnection) {
-        isVideoCall = data.isVideo;
-        callModal.style.display = 'flex';
-        callUserName.textContent = 'Входящий звонок';
-        callStatus.textContent = 'Отвечаем...';
-
-        if (isVideo) {
-            videoContainer.style.display = 'block';
-        }
-
-        try {
-            const constraints = {
-                audio: true,
-                video: isVideo
-            };
-
-            localStream = await navigator.mediaDevices.getUserMedia(constraints);
-
-            if (isVideo) {
-                localVideo.srcObject = localStream;
-            }
-
-            peerConnection = new RTCPeerConnection(rtcConfig);
-
-            localStream.getTracks().forEach(track => {
-                peerConnection.addTrack(track, localStream);
-            });
-
-            peerConnection.ontrack = (event) => {
-                if (isVideo) {
-                    remoteVideo.srcObject = event.streams[0];
-                } else {
-                    remoteAudio.srcObject = event.streams[0];
-                }
-                callStatus.textContent = 'В разговоре';
-            };
-
-            peerConnection.onicecandidate = (event) => {
-                if (event.candidate) {
-                    socket.send(JSON.stringify({
-                        type: 'ice-candidate',
-                        candidate: event.candidate,
-                        targetId: data.senderId
-                    }));
-                }
-            };
-
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
-
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-
-            socket.send(JSON.stringify({
-                type: 'answer',
-                answer: answer,
-                targetId: data.senderId
-            }));
-
-        } catch (error) {
-            console.error('Ошибка ответа на звонок:', error);
-            endCall();
-        }
-    }
-}
-
-// Обработка answer
-async function handleAnswer(data) {
-    if (peerConnection) {
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
-    }
-}
-
-// Обработка ICE кандидатов
-async function handleIceCandidate(data) {
-    if (peerConnection) {
-        await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-    }
-}
-
-// Завершить звонок
-function endCall() {
-    if (socket && currentChatUser) {
-        socket.send(JSON.stringify({
-            type: 'call-ended',
-            targetId: currentChatUser
-        }));
-    }
-
-    if (peerConnection) {
-        peerConnection.close();
-        peerConnection = null;
-    }
-
-    if (localStream) {
-        localStream.getTracks().forEach(track => track.stop());
-        localStream = null;
-    }
-
-    callModal.style.display = 'none';
-    videoContainer.style.display = 'none';
-    callStatus.textContent = 'Вызов...';
-}
-
-// === СОБЫТИЯ ===
-
-joinBtn.addEventListener('click', () => {
-    const name = usernameInput.value.trim();
-    if (name) {
-        loginScreen.style.display = 'none';
-        mainApp.style.display = 'flex';
-        connectToServer(name);
-    }
-});
-
-usernameInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        joinBtn.click();
-    }
-});
-
-sendBtn.addEventListener('click', sendMessage);
-
-messageInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        sendMessage();
-    }
-});
-
-audioCallBtn.addEventListener('click', () => startCall(false));
-videoCallBtn.addEventListener('click', () => startCall(true));
-endCallBtn.addEventListener('click', endCall);
-
-muteBtn.addEventListener('click', () => {
-    if (localStream) {
-        const audioTrack = localStream.getAudioTracks()[0];
-        if (audioTrack) {
-            audioTrack.enabled = !audioTrack.enabled;
-            muteBtn.style.opacity = audioTrack.enabled ? '1' : '0.5';
-        }
-    }
-});
+async function ingest(d){const from=d.from;let chat=State.chats.find(c=>c.peerName===from);if(!chat){chat={id:'chat_'+from,type:'private',title:(d.profile&&d.profile.name)||from,avatar:(d.profile&&d.profile.avatar)||svgAvatar(from),peerName:from,peerPubJwk:null,lastMessage:'',lastTs:0,unread:0};State.chats.unshift(chat);saveChats()}if(getMsgs(chat.id).some(m=>m.id===d.id))return;const key=await getChatKey(chat);const verified=(await sha256Hex(`${d.ct||d.mediaData||''}|${from}|${d.time}`))===d.hash;const text=d.mediaType?'':await aesDecrypt(key,{ct:d.ct,iv:d.iv,plain:d.plain});pushMsg(chat.id,{id:d.id,out:false,sender:from,ts:d.time,text,mediaType:d.mediaType||null,mediaData:d.mediaData||null,duration:d.duration||null,synced:true,acked:false,verified,viaP2P:false});const lbl=d.mediaType==='photo'?'📷 Фото':d.mediaType==='voice'?'🎤 Голосовое':d.mediaType==='circle'?'🎥 Кружок':text;chat.lastMessage=lbl;chat.lastTs=d.time;if(chat.id!==State.activeChatId){chat.unread=(chat.unread||0)+1;toast('Новое сообщение: '+chat.title);notify(chat.title,lbl)}saveChats();sendWs({type:'ack',to:from,id:d.id});if(chat.id===State.activeChatId)await renderMessages();renderChatList(true)}
+function notify(t,b){if(!LS.get('notif',false))return;if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&(document.hidden||!State.activeChatId))new Notification(t,{body:b})}
+async function flushWaiting(chat){const key=await getChatKey(chat);if(!key)return;const l=getMsgs(chat.id);for(const m of l){if(m.out&&m.waitKey&&!m.synced){const enc=await aesEncrypt(key,m.text);m.ct=enc.ct;m.iv=enc.iv;m.plain=enc.plain;m.waitKey=false;m.hash=await sha256Hex(`${enc.ct}|${State.user.username}|${m.ts}`);sendWs({type:'message',to:chat.peerName,id:m.id,ct:m.ct,iv:m.iv,plain:m.plain,hash:m.hash,time:m.ts,mediaType:null,mediaData:null,duration:null,profile:myProfile()})}}saveMsgs(chat.id,l);if(State.activeChatId===chat.id)renderMessages()}
+/* auth */
+const authCard=$('#authCard');let authState={step:'choice',username:'',name:'',avatar:''};
+const anim=()=>{authCard.classList.remove('step-anim');void authCard.offsetWidth;authCard.classList.add('step-anim')};
+function renderAuth(){const s=authState.step;
+ if(s==='choice'){authCard.innerHTML=`<div class="auth-logo">S</div><div class="auth-title">s-messenger</div><div class="auth-sub">Быстрый и лёгкий мессенджер.<br>Ваши данные хранятся только на вашем устройстве.</div><button class="btn" id="goReg">Создать аккаунт</button><button class="btn secondary" style="margin-top:10px" id="goLog">У меня уже есть аккаунт</button>`;anim();$('#goReg').onclick=()=>{authState.step='username';authState.mode='reg';renderAuth()};$('#goLog').onclick=()=>{authState.step='username';authState.mode='log';renderAuth()};return}
+ if(s==='username'){authCard.innerHTML=`<div class="auth-logo">S</div><div class="auth-title">Ваш username</div><div class="auth-sub">Введите username, чтобы ${authState.mode==='log'?'войти':'зарегистрироваться'}.</div><div class="field"><span class="cc">@</span><input id="uIn" placeholder="username"></div><button class="btn" id="uNext">Продолжить</button>`;anim();const go=()=>{const v=$('#uIn').value.trim().replace(/^@/,'').toLowerCase();if(v.length<2)return toast('Введите корректный username');authState.username=v;authState.step='verify';renderAuth()};$('#uNext').onclick=go;$('#uIn').onkeydown=e=>{if(e.key==='Enter')go()};return}
+ if(s==='verify'){authCard.innerHTML=`<div class="auth-logo">S</div><div class="auth-title">Проверка аккаунта</div><div class="demo-hint">Напиши username <b>@${escapeHtml(authState.username)}</b> для проверки на подлинность аккаунта, инструкция будет в чате :)</div><button class="btn" id="vNext">Продолжить</button><button class="btn ghost" style="margin-top:6px" id="vBack">Назад</button>`;anim();$('#vBack').onclick=()=>{authState.step='username';renderAuth()};$('#vNext').onclick=()=>{const ex=LS.get('user_'+authState.username);if(ex)finishAuth(ex);else{authState.step='profile';renderAuth()}};return}
+ authCard.innerHTML=`<div class="auth-title">Как вас зовут?</div><div class="auth-sub">Добавьте имя и фото — их увидят собеседники.</div><div class="avatar-pick" id="avPick"><svg class="material" style="width:32px;height:32px" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></div><input type="file" id="avFile" accept="image/*" class="hidden"><div class="field"><input id="nIn" placeholder="Имя"></div><button class="btn" id="pNext">Начать общение</button>`;anim();
+ $('#avPick').onclick=()=>$('#avFile').click();$('#avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{authState.avatar=r.result;$('#avPick').innerHTML=`<img src="${r.result}">`};r.readAsDataURL(f)};
+ $('#pNext').onclick=async()=>{const name=$('#nIn').value.trim();if(!name)return toast('Введите имя');const{priv,pubJwk}=await getOrCreateKeyPair();State.myPriv=priv;State.pubJwk=pubJwk;const user={username:authState.username,name,avatar:authState.avatar||svgAvatar(name),bio:'Использую s-messenger',createdAt:now()};LS.set('user_'+user.username,user);LS.set('current_user',user.username);regDevice(user.username);finishAuth(user)}}
+function regDevice(un){const ds=LS.get('devices',[]);ds.forEach(d=>{if(d.userId===un)d.current=false});const ua=navigator.userAgent;const pl=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'macOS':'Устройство';const br=/Chrome/i.test(ua)?'Chrome':/Firefox/i.test(ua)?'Firefox':/Safari/i.test(ua)?'Safari':'Браузер';ds.push({id:uuid(),userId:un,name:pl+' · '+br,loginAt:now(),lastActive:now(),current:true});LS.set('devices',ds)}
+async function finishAuth(user){State.user=user;const{priv,pubJwk}=await getOrCreateKeyPair();State.myPriv=priv;State.pubJwk=pubJwk;$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');applyTheme(LS.get('theme','light'));$('#railAvatar').src=user.avatar;$('#settingsAvatar').src=user.avatar;$('#settingsName').textContent=user.name;$('#settingsPhone').textContent='@'+user.username;updateTurnStatus();loadChats();if(!State.chats.length){State.chats.push({id:'saved_'+user.username,type:'saved',title:'Избранное',avatar:svgAvatar('Избранное',210),peerName:null,peerPubJwk:null,lastMessage:'Сохраняйте сюда заметки',lastTs:now(),unread:0});saveChats()}renderChatList(true);renderDevices();connectWS();startRefresh()}
+/* chat list & messages */
+function renderChatList(force){const host=$('#chatList');const q=($('#searchInput').value||'').toLowerCase();const list=State.chats.filter(c=>!q||c.title.toLowerCase().includes(q));const sig=JSON.stringify(list.map(c=>[c.id,c.unread,c.lastTs,c.title,!!(c.peerName&&(State.peers.get(c.peerName)||{}).online),State.activeChatId]));if(!force&&sig===State.listSig)return;State.listSig=sig;if(!list.length){host.innerHTML='<div class="empty-state">Чатов пока нет.<br>Нажмите + чтобы начать переписку.</div>';return}host.innerHTML=list.map(c=>{const on=c.peerName&&(State.peers.get(c.peerName)||{}).online;return `<div class="chat-item ${c.id===State.activeChatId?'active':''}" data-id="${c.id}"><div class="avatar-wrap"><img class="avatar" src="${c.avatar}">${on?'<span class="online-dot"></span>':''}</div><div class="meta"><div class="row1"><span class="name">${escapeHtml(c.title)}</span><span class="time">${c.lastTs?fmtTime(c.lastTs):''}</span></div><div class="row2"><span class="preview">${escapeHtml(c.lastMessage||'')}</span>${c.unread?`<span class="unread-badge">${c.unread}</span>`:''}</div></div></div>`}).join('');$$('.chat-item',host).forEach(el=>el.onclick=()=>openChat(el.dataset.id))}
+async function openChat(id){State.activeChatId=id;const c=State.chats.find(x=>x.id===id);if(!c)return;c.unread=0;saveChats();renderChatList(true);$('#chatPlaceholder').classList.add('hidden');$('#chatActive').classList.remove('hidden');$('#chatPane').classList.add('show');$('#chatHeadAvatar').src=c.avatar;$('#chatHeadName').textContent=c.title;updateHeader();await renderMessages();if(c.peerName&&!c.peerPubJwk&&(State.peers.get(c.peerName)||{}).online)sendWs({type:'pubkey-req',to:c.peerName})}
+function updateHeader(){const c=State.chats.find(x=>x.id===State.activeChatId);if(!c)return;const p=c.peerName?State.peers.get(c.peerName):null;$('#chatHeadDot').classList.toggle('hidden',!(p&&p.online));const ls=(LS.get('lastseen',{})||{})[c.peerName];$('#chatHeadStatus').textContent=c.type==='saved'?'личные заметки':(p&&p.online?'в сети':(ls&&isSameDay(ls,now())?'был(а) '+fmtTime(ls):'был(а) недавно'))}
+async function getChatKey(c){if(!c||!c.peerName)return null;if(State.keyCache.has(c.id))return State.keyCache.get(c.id);const k=await deriveChatKey(State.myPriv,c.peerPubJwk);if(k)State.keyCache.set(c.id,k);return k}
+async function renderMessages(){const id=State.activeChatId;if(!id)return;const host=$('#messages');let html='',last=null;for(const m of getMsgs(id)){if(last===null||!isSameDay(last,m.ts)){html+=`<div class="day-sep">${fmtDay(m.ts)}</div>`;last=m.ts}html+=bubble(m)}host.innerHTML=html||'<div class="empty-state">Нет сообщений. Напишите первым!</div>';host.scrollTop=host.scrollHeight}
+function bubble(m){const tick=m.out?`<span class="${m.acked?'tick-double':''}">${m.acked?'✓✓':(m.synced?'✓':'🕒')}</span>`:'';const lock=`<svg class="lock" viewBox="0 0 24 24" ${m.verified===false?'style="color:var(--danger)"':''}><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z"/></svg>`;let body='';if(m.mediaType==='photo')body=m.mediaData?`<img class="media" src="${m.mediaData}">`:'<div class="btext">📷 Фото недоступно</div>';else if(m.mediaType==='voice')body=`<div class="voice-msg"><button onclick="playVoice('${m.id}')">▶</button><div class="voice-bar" id="vb_${m.id}"><i></i></div><span style="font-size:11px;color:var(--text-faint)">${m.duration||'0:00'}</span></div>`;else if(m.mediaType==='circle')body=m.mediaData?`<video class="circle-media" src="${m.mediaData}" playsinline loop onclick="this.paused?this.play():this.pause?0:0;this.paused?this.play():this.pause()"></video>`:`<div class="btext">🎥 Кружок недоступен</div>`;else body=`<div class="btext">${escapeHtml(m.text)}</div>`;const p2p=m.viaP2P?'<span class="p2p-badge">P2P</span>':'';return `<div class="msg-row ${m.out?'out':''}"><div class="bubble">${body}<div class="bmeta">${lock}${p2p}<span>${fmtTime(m.ts)}</span>${tick}</div></div></div>`}
+window.playVoice=id=>{const m=getMsgs(State.activeChatId).find(x=>x.id===id);if(!m||!m.mediaData)return;const a=new Audio(m.mediaData);const bar=document.querySelector('#vb_'+id+' i');a.ontimeupdate=()=>{if(bar)bar.style.width=(a.currentTime/a.duration*100)+'%'};a.play()};
+/* sending */
+$('#sendBtn').addEventListener('click',sendText);
+$('#msgInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendText()}});
+$('#msgInput').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'});
+async function sendText(){const i=$('#msgInput');const t=i.value.trim();if(!t||!State.activeChatId)return;i.value='';i.style.height='auto';dispatch({chatId:State.activeChatId,text:t})}
+async function dispatch({chatId,text='',mediaType=null,mediaData=null,duration=null}){const chat=State.chats.find(c=>c.id===chatId);if(!chat)return;const id=uuid(),ts=now();const key=await getChatKey(chat);const m={id,out:true,sender:State.user.username,ts,text:mediaType?'':text,mediaType,mediaData,duration,synced:false,acked:false,verified:true,viaP2P:false,waitKey:false,ct:null,iv:null,plain:false};
+ if(chat.type==='saved')m.synced=true;
+ else if(mediaType)m.hash=await sha256Hex(`${mediaData}|${State.user.username}|${ts}`);
+ else if(key){const e=await aesEncrypt(key,text);m.ct=e.ct;m.iv=e.iv;m.plain=e.plain;m.hash=await sha256Hex(`${e.ct}|${State.user.username}|${ts}`)}
+ else m.waitKey=true;
+ pushMsg(chatId,m);chat.lastMessage=mediaType==='photo'?'📷 Фото':mediaType==='voice'?'🎤 Голосовое':mediaType==='circle'?'🎥 Кружок':text;chat.lastTs=ts;saveChats();renderChatList(true);if(chatId===State.activeChatId)await renderMessages();
+ if(chat.type==='saved')return;
+ let p2p=false;if(mediaType&&State.dc&&State.dc.readyState==='open'&&State.dcChat===chatId){try{State.dc.send(JSON.stringify({type:'dc-media',id,mediaType,mediaData,duration,ts}));p2p=true}catch(e){}}
+ if(p2p)patchMsg(chatId,id,{viaP2P:true,synced:true});
+ else if(!m.waitKey)sendWs({type:'message',to:chat.peerName,id,ct:m.ct,iv:m.iv,plain:m.plain,hash:m.hash,time:ts,mediaType,mediaData:p2p?null:mediaData,duration,profile:myProfile()});
+ if(chatId===State.activeChatId)renderMessages()}
+/* photo + circle */
+let attachHold=null,attachSup=false;
+$('#attachBtn').addEventListener('pointerdown',()=>{attachSup=false;attachHold=setTimeout(()=>{attachSup=true;startCircle()},420)});
+['pointerup','pointerleave'].forEach(ev=>$('#attachBtn').addEventListener(ev,()=>{clearTimeout(attachHold);if(State.circleRec&&State.circleRec.state==='recording')stopCircle()}));
+$('#attachBtn').addEventListener('click',()=>{if(attachSup){attachSup=false;return}$('#fileInput').click()});
+$('#fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>dispatch({chatId:State.activeChatId,mediaType:'photo',mediaData:await downscale(r.result)});r.readAsDataURL(f);e.target.value=''};
+function downscale(u,max=1280){return new Promise(res=>{const i=new Image();i.onload=()=>{let w=i.width,h=i.height;if(w>max||h>max){const k=Math.min(max/w,max/h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);res(c.toDataURL('image/jpeg',0.82))};i.onerror=()=>res(u);i.src=u})}
+async function startCircle(){try{const st=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:'user'}});State.circleStream=st;const ov=document.createElement('div');ov.id='circleOverlay';ov.innerHTML='<video id="circlePreview" autoplay playsinline muted></video><div id="circleTimer">0:00</div><div id="circleHint">Кружок пишется… отпустите, чтобы отправить</div>';document.body.appendChild(ov);$('#circlePreview').srcObject=st;const rec=new MediaRecorder(st,{videoBitsPerSecond:600000});State.recChunks=[];rec.ondataavailable=e=>State.recChunks.push(e.data);rec.start();State.circleRec=rec;State.circleStart=now();State.circleInt=setInterval(()=>{const s=Math.floor((now()-State.circleStart)/1000);const el=$('#circleTimer');if(el)el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=30)stopCircle()},250)}catch(e){toast('Нет доступа к камере')}}
+function stopCircle(){const rec=State.circleRec;if(!rec)return;clearInterval(State.circleInt);const ov=$('#circleOverlay');if(ov)ov.remove();rec.onstop=()=>{const blob=new Blob(State.recChunks,{type:'video/webm'});State.circleStream&&State.circleStream.getTracks().forEach(t=>t.stop());State.circleRec=null;if(blob.size>2000000)return toast('Кружок слишком длинный для хранилища');const r=new FileReader();r.onload=()=>dispatch({chatId:State.activeChatId,mediaType:'circle',mediaData:r.result,duration:Math.floor((now()-State.circleStart)/1000)+'с'});r.readAsDataURL(blob)};rec.stop()}
+/* voice */
+let holdT=null;
+$('#sendBtn').addEventListener('pointerdown',()=>{if($('#msgInput').value.trim())return;holdT=setTimeout(startVoice,260)});
+['pointerup','pointerleave'].forEach(ev=>$('#sendBtn').addEventListener(ev,()=>{clearTimeout(holdT);if(State.mediaRecorder&&State.mediaRecorder.state==='recording')stopVoice()}));
+async function startVoice(){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const rec=new MediaRecorder(st);State.recChunks=[];rec.ondataavailable=e=>State.recChunks.push(e.data);rec.start();State.mediaRecorder=rec;State.recStart=now();$('#recIndicator').classList.remove('hidden');State.recTimerInt=setInterval(()=>{const s=Math.floor((now()-State.recStart)/1000);$('#recTimer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250)}catch(e){toast('Нет доступа к микрофону')}}
+function stopVoice(){const rec=State.mediaRecorder;if(!rec)return;clearInterval(State.recTimerInt);$('#recIndicator').classList.add('hidden');rec.onstop=()=>{const blob=new Blob(State.recChunks,{type:'audio/webm'});const d=Math.floor((now()-State.recStart)/1000);rec.stream.getTracks().forEach(t=>t.stop());State.mediaRecorder=null;if(blob.size>1200000)return toast('Слишком длинное голосовое');const r=new FileReader();r.onload=()=>dispatch({chatId:State.activeChatId,mediaType:'voice',mediaData:r.result,duration:Math.floor(d/60)+':'+String(d%60).padStart(2,'0')});r.readAsDataURL(blob)};rec.stop()}
+function ingestP2P(d){const chat=State.chats.find(c=>c.id===State.activeChatId&&State.dcChat===State.activeChatId);if(!chat)return;if(getMsgs(chat.id).some(m=>m.id===d.id))return;pushMsg(chat.id,{id:d.id,out:false,sender:chat.peerName,ts:d.ts,text:'',mediaType:d.mediaType,mediaData:d.mediaData,duration:d.duration,synced:true,acked:false,verified:true,viaP2P:true});chat.lastMessage=d.mediaType==='photo'?'📷 Фото':d.mediaType==='voice'?'🎤 Голосовое':'🎥 Кружок';chat.lastTs=d.ts;saveChats();renderChatList(true);renderMessages()}
+/* calls */
+$('#voiceCallBtn').onclick=()=>startCall('voice');
+$('#videoCallBtn').onclick=()=>startCall('video');
+$('#endCallBtn').onclick=()=>endCall(true);
+$('#muteBtn').onclick=()=>{const t=State.localStream&&State.localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('#muteBtn').classList.toggle('active',!t.enabled)}};
+$('#camToggleBtn').onclick=()=>{const t=State.localStream&&State.localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('#camToggleBtn').classList.toggle('active',!t.enabled)}};
+$('#declineCallBtn').onclick=()=>{if(State.pendingIncoming)sendWs({type:'decline',to:State.pendingIncoming.from});$('#incomingCall').classList.add('hidden');State.pendingIncoming=null};
+$('#acceptCallBtn').onclick=acceptCall;
+async function startCall(type){const chat=State.chats.find(c=>c.id===State.activeChatId);if(!chat||!chat.peerName)return toast('Звонки только в личных чатах');if(!(State.peers.get(chat.peerName)||{}).online)return toast('Пользователь не в сети');State.callChatId=chat.id;State.callType=type;State.callActive=true;openCallUI(chat,type,'Вызов…');try{const st=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});State.localStream=st;$('#localVideo').srcObject=st;const pc=new RTCPeerConnection({iceServers:iceServers()});State.pc=pc;wirePc(chat.peerName);State.dc=pc.createDataChannel('sm');wireDc();st.getTracks().forEach(t=>pc.addTrack(t,st));const o=await pc.createOffer();await pc.setLocalDescription(o);sendWs({type:'offer',to:chat.peerName,sdp:o,callType:type,profile:myProfile()})}catch(e){toast('Нет доступа к микрофону/камере');endCall(false)}}
+async function acceptCall(){const d=State.pendingIncoming;if(!d)return;$('#incomingCall').classList.add('hidden');State.pendingIncoming=null;const chat=State.chats.find(c=>c.peerName===d.from);if(!chat)return;State.callChatId=chat.id;State.callType=d.callType||'voice';State.callActive=true;openCallUI(chat,State.callType,'Соединение…');try{const st=await navigator.mediaDevices.getUserMedia({audio:true,video:State.callType==='video'});State.localStream=st;$('#localVideo').srcObject=st;const pc=new RTCPeerConnection({iceServers:iceServers()});State.pc=pc;wirePc(d.from);pc.ondatachannel=e=>{State.dc=e.channel;wireDc()};await pc.setRemoteDescription(new RTCSessionDescription(d.sdp));st.getTracks().forEach(t=>pc.addTrack(t,st));const a=await pc.createAnswer();await pc.setLocalDescription(a);sendWs({type:'answer',to:d.from,sdp:a})}catch(e){toast('Нет доступа к микрофону/камере');endCall(false)}}
+function wirePc(peer){const pc=State.pc;pc.onicecandidate=e=>{if(e.candidate)sendWs({type:'ice',to:peer,candidate:e.candidate})};pc.ontrack=e=>{if(State.callType==='video')$('#remoteVideo').srcObject=e.streams[0];else $('#remoteAudio').srcObject=e.streams[0];$('#callStatus').textContent='Идёт разговор'}}
+function wireDc(){State.dc.onmessage=e=>{try{ingestP2P(JSON.parse(e.data))}catch(err){}}}
+function openCallUI(chat,type,st){$('#callOverlay').classList.remove('hidden');$('#callName').textContent=chat.title;$('#callStatus').textContent=st;$('#localVideo').classList.toggle('hidden',type!=='video');$('#remoteVideo').classList.toggle('hidden',type!=='video');$('#callAvatar').classList.toggle('hidden',type==='video');$('#callAvatar').src=chat.avatar}
+function endCall(notify){if(notify&&State.callChatId){const c=State.chats.find(x=>x.id===State.callChatId);if(c)sendWs({type:'call-end',to:c.peerName})}if(State.localStream)State.localStream.getTracks().forEach(t=>t.stop());if(State.pc){try{State.pc.close()}catch(e){}}State.pc=null;State.dc=null;State.localStream=null;State.callActive=false;State.callChatId=null;$('#callOverlay').classList.add('hidden')}
+/* refresh 1s */
+function startRefresh(){setInterval(()=>{if(CONFIG.HARD_RELOAD_EVERY_SEC){location.reload();return}backendSub();renderChatList(false);updateHeader()},CONFIG.REFRESH_MS)}
+function backendSub(){$('#backendSub').textContent=(State.ws&&State.ws.readyState===1)?'Relay-сервер: подключено':'Relay-сервер: переподключение…'}
+/* nav & settings */
+$$('.rail-btn').forEach(b=>b.onclick=()=>{$$('.rail-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');const v=b.dataset.view;$('#devicesPanel').classList.toggle('hidden',v!=='devices');$('#settingsPanel').classList.toggle('hidden',v!=='settings');$('#devicesPanel').classList.toggle('show',v==='devices');$('#settingsPanel').classList.toggle('show',v==='settings');if(v==='devices')renderDevices()});
+$$('[data-close-panel]').forEach(b=>b.onclick=()=>{$('#devicesPanel').classList.add('hidden');$('#settingsPanel').classList.add('hidden');$('#devicesPanel').classList.remove('show');$('#settingsPanel').classList.remove('show');$$('.rail-btn').forEach(x=>x.classList.remove('active'));document.querySelector('.rail-btn[data-view="chats"]').classList.add('active')});
+$('#backBtn').onclick=()=>$('#chatPane').classList.remove('show');
+$('#railAvatar').onclick=()=>document.querySelector('.rail-btn[data-view="settings"]').click();
+$('#mobileMenuBtn').onclick=()=>document.querySelector('.rail-btn[data-view="settings"]').click();
+$('#searchInput').oninput=()=>renderChatList(true);
+$('#newChatBtn').onclick=()=>{const u=prompt('Введите @username пользователя:');if(!u)return;const un=u.trim().replace(/^@/,'').toLowerCase();if(!un)return;if(un===State.user.username)return toast('Это вы сами');let c=State.chats.find(x=>x.peerName===un);if(!c){c={id:'chat_'+un,type:'private',title:un,avatar:svgAvatar(un),peerName:un,peerPubJwk:null,lastMessage:'',lastTs:now(),unread:0};State.chats.unshift(c);saveChats();if((State.peers.get(un)||{}).online)sendWs({type:'pubkey-req',to:un});else toast('Пользователь не в сети — сообщения дождутся его выхода')}renderChatList(true);openChat(c.id)};
+function renderDevices(){const mine=(LS.get('devices',[])||[]).filter(d=>d.userId===State.user.username).sort((a,b)=>b.lastActive-a.lastActive);$('#deviceCountSub').textContent=mine.length+' '+(mine.length===1?'сеанс':'сеанса');$('#devicesList').innerHTML=mine.map(d=>`<div class="device-card"><div class="di"><svg class="material" style="width:18px;height:18px" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M9 21h6M12 16v5"/></svg></div><div class="dt"><div class="dname">${escapeHtml(d.name)} ${d.current?'<span class="cur">· этот сеанс</span>':''}</div><div class="dmeta">Вход: ${new Date(d.loginAt).toLocaleString('ru-RU')}<br>Активность: ${new Date(d.lastActive).toLocaleString('ru-RU')}</div></div>${d.current?'':`<button class="term" data-id="${d.id}">Завершить</button>`}</div>`).join('')||'<div class="empty-state">Нет других активных сеансов</div>';$$('.term').forEach(b=>b.onclick=()=>{LS.set('devices',(LS.get('devices',[])||[]).filter(x=>x.id!==b.dataset.id));renderDevices();toast('Сеанс завершён')})}
+$('#themeToggle').onclick=function(){const dark=State.theme!=='dark';applyTheme(dark?'dark':'light');LS.set('theme',State.theme)};
+function applyTheme(t){State.theme=t;document.body.dataset.theme=t;$('#themeToggle').classList.toggle('on',t==='dark')}
+$('#notifToggle').onclick=async function(){const on=!this.classList.contains('on');this.classList.toggle('on',on);LS.set('notif',on);if(on&&typeof Notification!=='undefined'&&Notification.permission!=='granted')await Notification.requestPermission()};
+$('#devicesRowLink').onclick=()=>document.querySelector('.rail-btn[data-view="devices"]').click();
+$('#securityRow').onclick=()=>toast('Сообщения шифруются ECDH (P-256) + AES-GCM и снабжаются SHA-256 хэшем целостности, который получатель проверяет.');
+$('#backendRow').onclick=()=>toast('Сервер только передаёт сообщения и удаляет их после доставки. Постоянное хранилище — localStorage этого устройства.');
+$('#turnRow').onclick=()=>{const raw=prompt('TURN-серверы JSON-массивом:\n[{"urls":"turn:host:3478","username":"...","credential":"..."}]',JSON.stringify(CONFIG.TURN_SERVERS));if(raw===null)return;try{const p=JSON.parse(raw);CONFIG.TURN_SERVERS=Array.isArray(p)?p:[p];updateTurnStatus();toast('TURN подключён')}catch(e){toast('Не удалось разобрать JSON')}};
+function updateTurnStatus(){$('#turnSub').textContent=CONFIG.TURN_SERVERS.length?'Подключено ('+CONFIG.TURN_SERVERS.length+')':'Не подключено (P2P напрямую)'}
+$('#editProfileRow').onclick=async()=>{const name=prompt('Имя:',State.user.name);if(name&&name.trim())State.user.name=name.trim();const bio=prompt('О себе:',State.user.bio||'');if(bio!==null)State.user.bio=bio.trim();if(confirm('Сменить аватар?')){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{State.user.avatar=r.result;LS.set('user_'+State.user.username,State.user);$('#settingsAvatar').src=State.user.avatar;$('#railAvatar').src=State.user.avatar;sendWs({type:'register',name:State.user.username,key:State.pubJwk,profile:myProfile()});toast('Профиль обновлён')};r.readAsDataURL(f)};fi.click()}else{LS.set('user_'+State.user.username,State.user);$('#settingsName').textContent=State.user.name;sendWs({type:'register',name:State.user.username,key:State.pubJwk,profile:myProfile()});toast('Профиль обновлён')}};
+$('#logoutRow').onclick=()=>{if(!confirm('Выйти из аккаунта на этом устройстве?'))return;LS.del('current_user');location.reload()};
+/* boot */
+(async function(){const un=LS.get('current_user');if(un){const u=LS.get('user_'+un);if(u){await finishAuth(u);return}}authState.step='choice';renderAuth()})();
